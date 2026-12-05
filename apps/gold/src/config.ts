@@ -6,7 +6,7 @@ export const OZ_TO_G = 31.1034768
 
 export const pollIntervalMs = Math.max(
   1000,
-  Number(process.env.POLL_INTERVAL_MS || 5000)
+  Number(process.env.POLL_INTERVAL_MS || 30_000)
 )
 
 /**

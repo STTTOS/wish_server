@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "private": true,
-  "description": "伦敦金行情采集：5s tick + 日线落库，供 gold.wishufree.com",
+  "description": "伦敦金行情采集：30s tick + 日线落库，供 gold.wishufree.com",
   "name": "@wishufree/gold-server",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
