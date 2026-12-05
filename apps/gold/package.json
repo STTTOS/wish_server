@@ -4,7 +4,7 @@
   "description": "伦敦金行情采集：30s tick + 日线落库，供 gold.wishufree.com",
   "name": "@wishufree/gold-server",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "pnpm run db:generate && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit --skipLibCheck",
     "test": "node -r ts-node/register/transpile-only --test src/utils/goldTradingDay.test.ts src/utils/password.test.ts src/services/dailyQuality.test.ts",
     "dev": "npm run db:sync && nodemon -w ./src --ext .ts --exec \"node --env-file=.env -r ts-node/register/transpile-only ./src/index.ts\"",
