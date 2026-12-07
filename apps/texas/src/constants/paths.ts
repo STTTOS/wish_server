@@ -19,7 +19,10 @@ export const ADMIN_ONLY_PATHS = [
   '/api/web/system/infra/nginx/test',
   '/api/web/system/infra/nginx/apply',
   '/api/web/match/hand-poke-audit/list',
-  '/api/web/match/hand-poke-audit/detail'
+  '/api/web/match/hand-poke-audit/detail',
+  '/api/web/mail-ops/item-options',
+  '/api/web/mail-ops/audience-stats',
+  '/api/web/mail-ops/broadcast'
 ] as const
 
 /**
