@@ -78,6 +78,7 @@ router.get(gameClientApi('/config'), async (ctx) => {
     roomPresetRules: ROOM_PRESET_RULES,
     custom27oRewardTiers: CUSTOM_27O_REWARD_TIERS,
     showHomeScoreLeaders: flags.showHomeScoreLeaders,
+    showCreateRoomSquidToggle: flags.showCreateRoomSquidToggle,
     squidGame: (() => {
       const squidSnap = squidGameConfig.getSnapshot()
       return {

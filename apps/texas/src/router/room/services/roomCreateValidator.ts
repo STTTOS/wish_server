@@ -1,6 +1,7 @@
 import type { ApiResult } from '../../../utils/apiResult'
 
 import { HTTP_STATUS } from '../../../constants/httpStatus'
+import { appClientFlags } from '../../../utils/appClientFlags'
 import {
   ROOM_TABLE_TYPES,
   ROOM_PRESET_RULES,
@@ -10,6 +11,12 @@ import {
   ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MAX,
   ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MIN
 } from '../../../constants/game'
+
+/** 建房页开关被 web 关闭时，强制不允许开鱿鱼 */
+function resolveSquidGameEnabled(raw: unknown): boolean {
+  if (!appClientFlags.getShowCreateRoomSquidToggle()) return false
+  return typeof raw === 'boolean' ? raw : false
+}
 
 export type RoomCreateInput = {
   userId: number
@@ -89,8 +96,7 @@ export function validateRoomCreateAuth(
         isPrivate,
         initialChips: lowestBetAmount * presetRule.initialChipsBbMultiplier,
         sevenTwoBonusEnabled: false,
-        squidGameEnabled:
-          typeof squidGameEnabled === 'boolean' ? squidGameEnabled : false
+        squidGameEnabled: resolveSquidGameEnabled(squidGameEnabled)
       }
     }
   }
@@ -150,7 +156,7 @@ export function validateRoomCreateAuth(
       isPrivate,
       initialChips,
       sevenTwoBonusEnabled,
-      squidGameEnabled
+      squidGameEnabled: resolveSquidGameEnabled(squidGameEnabled)
     }
   }
 }

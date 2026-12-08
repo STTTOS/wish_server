@@ -1,5 +1,5 @@
 /**
- * Web 管理端：App 客户端展示开关（主页积分榜等）
+ * Web 管理端：App 客户端展示开关（主页积分榜、建房鱿鱼开关等）
  */
 import router from './instance'
 import response from '../utils/response'
@@ -9,7 +9,8 @@ import combinePath from '../utils/combinePath'
 import { HTTP_STATUS } from '../constants/httpStatus'
 import {
   appClientFlags,
-  type AppClientFlagsPatch
+  type AppClientFlagsPatch,
+  appClientFlagsFieldDefinitions
 } from '../utils/appClientFlags'
 
 const base = combinePath(apiPrefixWeb)('/system/app-client-flags')
@@ -20,14 +21,7 @@ router.post(base('/detail'), async (ctx) => {
     ctx,
     {
       snapshot: appClientFlags.getSnapshot(),
-      fields: [
-        {
-          key: 'showHomeScoreLeaders',
-          label: 'App 主页积分榜',
-          description:
-            '关闭后 App 大厅不再展示积分榜 TOP3；默认开启。进程内配置，重启后恢复默认。'
-        }
-      ]
+      fields: appClientFlagsFieldDefinitions
     },
     'ok'
   )
