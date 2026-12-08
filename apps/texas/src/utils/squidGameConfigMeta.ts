@@ -31,7 +31,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundStartPacingMs',
     label: '鱿鱼轮开启弹层时长（ms）',
     description:
-      '新开一轮血战鱿鱼时，中央提示（总鱼数等）展示时长；默认 7000（7s）。建议与 nextHandDealAfterEndMs 协调。',
+      'HandStarted 时中央提示（总鱼数等）展示时长；默认 7000（7s）。轮结后不在结算窗后立刻开新轮，与首局同一插入点。',
     min: 0,
     max: 120_000
   },

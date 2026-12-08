@@ -11,7 +11,7 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * 满足人数且当前无 active 轮时开轮，并广播 `squid-round-started` + pacing。
- * 首手 `HandStarted` 与局间 `HandEnded` 共用，避免首手未开轮导致无法发鱼。
+ * 插入点：仅在 `HandStarted`（与首局一致）；轮结后不在 `HandEnded` 立刻开新轮。
  */
 export async function notifySquidRoundStartIfEligible(params: {
   roomId: number

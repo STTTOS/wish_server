@@ -909,20 +909,7 @@ async function handleHandEnded(
       }
     }
 
-    if (squidEnabled) {
-      const seatedNow = texas.room.getPlayersBySeatStatus('on-set')
-      const started = await notifySquidRoundStartIfEligible({
-        roomId,
-        roomKey,
-        matchId: currentMatchId,
-        squidGameEnabled: true,
-        seatedOnSet: seatedNow,
-        wsGateway
-      })
-      if (started) {
-        await wsGateway.notifyGameTableRosterFromRuntime(roomKey, roomId)
-      }
-    }
+    // 新一轮鱿鱼与首局相同：等下一手 HandStarted 再开轮弹层，避免结算窗刚关就立刻「已开启」。
 
     const rosterDirty =
       removedFromRingUserIds.length > 0 ||
