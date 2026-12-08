@@ -5,13 +5,10 @@ import type { GameWsGateway } from '../router/game/services/gameWsGateway'
 import { squidGameConfig } from '../utils/squidGameConfig'
 import { tryStartSquidRoundBetweenHands } from './squidBetweenHands'
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 /**
- * 满足人数且当前无 active/settling 轮时开轮，并广播 `squid-round-started` + pacing。
- * 插入点：**分角色之后、发底牌之前**（首局与局间下一手一致）；轮结后不在 `HandEnded` 立刻开新轮。
+ * 满足人数且当前无 active/settling 轮时开轮，并广播 `squid-round-started`。
+ * 插入点：**发底牌之后**（首局与局间下一手一致）；客户端按 afterDealMs 延迟展示，
+ * 首位 `player-action-required` 时关闭，服务端不 sleep 占锁。
  */
 export async function notifySquidRoundStartIfEligible(params: {
   roomId: number
@@ -34,25 +31,17 @@ export async function notifySquidRoundStartIfEligible(params: {
     return null
   }
 
-  const matchId = params.matchId
   const squidCfg = squidGameConfig.getSnapshot()
-
-  // 仅在实际广播 squid-round-started 时占用节奏（afterRoles + 弹层 pacing）
-  const afterRolesMs = Math.max(0, squidCfg.squidRoundStartAfterRolesMs)
-  if (afterRolesMs > 0) {
-    await sleep(afterRolesMs)
-  }
 
   params.wsGateway.notifySquidRoundStarted(params.roomKey, {
     roomId: params.roomId,
-    matchId,
+    matchId: params.matchId,
     roundIndex: started.roundIndex,
     totalInventory: started.totalInventory,
     participantUserIds: [...started.participantUserIds],
-    pacingMs: squidCfg.squidRoundStartPacingMs,
+    afterDealMs: squidCfg.squidRoundStartAfterDealMs,
     penaltyBb: squidCfg.squidPenaltyBb
   })
-  // 开局弹层时长只交给客户端 pacingMs；服务端勿 sleep，避免占 drain 锁拖死 takeAction。
 
   await params.wsGateway.notifyGameTableRosterFromRuntime(
     params.roomKey,

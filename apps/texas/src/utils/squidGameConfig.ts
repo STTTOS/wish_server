@@ -7,26 +7,21 @@ const MAX_MIN_PARTICIPANTS = 9
 
 const DEFAULT_SQUID_MIN_PARTICIPANTS = 3
 const DEFAULT_SQUID_PENALTY_BB = 3
-const DEFAULT_SQUID_ROUND_START_PACING_MS = 7_000
 const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
-const DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS = 1_200
-const DEFAULT_SQUID_ROUND_END_AFTER_GAME_END_MS = 4_000
+/** 发牌后延迟再下发 / 展示开局弹窗 */
+const DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS = 1_500
 
 export type SquidGameConfigPatch = {
   squidMinParticipants?: unknown
   squidPenaltyBb?: unknown
-  squidRoundStartAfterRolesMs?: unknown
-  squidRoundStartPacingMs?: unknown
-  squidRoundEndAfterGameEndMs?: unknown
+  squidRoundStartAfterDealMs?: unknown
   squidRoundEndPacingMs?: unknown
 }
 
 export type SquidGameConfigSnapshot = {
   squidMinParticipants: number
   squidPenaltyBb: number
-  squidRoundStartAfterRolesMs: number
-  squidRoundStartPacingMs: number
-  squidRoundEndAfterGameEndMs: number
+  squidRoundStartAfterDealMs: number
   squidRoundEndPacingMs: number
 }
 
@@ -37,18 +32,14 @@ function clampMs(n: number): number {
 export class SquidGameConfigStore {
   #minParticipants = DEFAULT_SQUID_MIN_PARTICIPANTS
   #penaltyBb = DEFAULT_SQUID_PENALTY_BB
-  #roundStartAfterRolesMs = DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS
-  #roundStartPacingMs = DEFAULT_SQUID_ROUND_START_PACING_MS
-  #roundEndAfterGameEndMs = DEFAULT_SQUID_ROUND_END_AFTER_GAME_END_MS
+  #roundStartAfterDealMs = DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS
   #roundEndPacingMs = DEFAULT_SQUID_ROUND_END_PACING_MS
 
   getSnapshot(): SquidGameConfigSnapshot {
     return {
       squidMinParticipants: this.#minParticipants,
       squidPenaltyBb: this.#penaltyBb,
-      squidRoundStartAfterRolesMs: this.#roundStartAfterRolesMs,
-      squidRoundStartPacingMs: this.#roundStartPacingMs,
-      squidRoundEndAfterGameEndMs: this.#roundEndAfterGameEndMs,
+      squidRoundStartAfterDealMs: this.#roundStartAfterDealMs,
       squidRoundEndPacingMs: this.#roundEndPacingMs
     }
   }
@@ -61,8 +52,8 @@ export class SquidGameConfigStore {
     return this.#penaltyBb
   }
 
-  getRoundStartPacingMs(): number {
-    return this.#roundStartPacingMs
+  getRoundStartAfterDealMs(): number {
+    return this.#roundStartAfterDealMs
   }
 
   getRoundEndPacingMs(): number {
@@ -83,9 +74,7 @@ export class SquidGameConfigStore {
 
     let minP = this.#minParticipants
     let penalty = this.#penaltyBb
-    let afterRoles = this.#roundStartAfterRolesMs
-    let startP = this.#roundStartPacingMs
-    let endAfterGameEnd = this.#roundEndAfterGameEndMs
+    let afterDeal = this.#roundStartAfterDealMs
     let endP = this.#roundEndPacingMs
 
     if (input.squidMinParticipants !== undefined) {
@@ -116,28 +105,12 @@ export class SquidGameConfigStore {
       penalty = v
     }
 
-    if (input.squidRoundStartAfterRolesMs !== undefined) {
-      const v = Number(input.squidRoundStartAfterRolesMs)
+    if (input.squidRoundStartAfterDealMs !== undefined) {
+      const v = Number(input.squidRoundStartAfterDealMs)
       if (!Number.isFinite(v)) {
-        return { ok: false, message: 'squidRoundStartAfterRolesMs 无效' }
+        return { ok: false, message: 'squidRoundStartAfterDealMs 无效' }
       }
-      afterRoles = clampMs(v)
-    }
-
-    if (input.squidRoundStartPacingMs !== undefined) {
-      const v = Number(input.squidRoundStartPacingMs)
-      if (!Number.isFinite(v)) {
-        return { ok: false, message: 'squidRoundStartPacingMs 无效' }
-      }
-      startP = clampMs(v)
-    }
-
-    if (input.squidRoundEndAfterGameEndMs !== undefined) {
-      const v = Number(input.squidRoundEndAfterGameEndMs)
-      if (!Number.isFinite(v)) {
-        return { ok: false, message: 'squidRoundEndAfterGameEndMs 无效' }
-      }
-      endAfterGameEnd = clampMs(v)
+      afterDeal = clampMs(v)
     }
 
     if (input.squidRoundEndPacingMs !== undefined) {
@@ -150,9 +123,7 @@ export class SquidGameConfigStore {
 
     this.#minParticipants = minP
     this.#penaltyBb = penalty
-    this.#roundStartAfterRolesMs = afterRoles
-    this.#roundStartPacingMs = startP
-    this.#roundEndAfterGameEndMs = endAfterGameEnd
+    this.#roundStartAfterDealMs = afterDeal
     this.#roundEndPacingMs = endP
 
     const data = this.getSnapshot()

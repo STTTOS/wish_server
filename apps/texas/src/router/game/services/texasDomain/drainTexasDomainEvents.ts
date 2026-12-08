@@ -944,13 +944,13 @@ async function handleHandEnded(
           squidNet: recv - paid
         }
       })
-      // 弹层 afterGameEnd / pacing 仅下发给客户端计时；服务端勿 sleep，
-      // 否则占着房间 drain 锁，并发 takeAction 会卡到 10s 超时弹「网络繁忙」。
+      // afterGameEndMs 与局间倒计时推送延迟共用 nextHandCountdownPushDelayMs；
+      // pacing 仅客户端计时，服务端勿 sleep 占 drain 锁。
       wsGateway.notifySquidRoundEnded(roomKey, {
         roomId,
         matchId: currentMatchId,
         roundIndex: snap.roundIndex,
-        afterGameEndMs: squidCfg.squidRoundEndAfterGameEndMs,
+        afterGameEndMs: gameRuntimeConfig.getNextHandCountdownPushDelayMs(),
         pacingMs: squidCfg.squidRoundEndPacingMs,
         rows
       })
@@ -993,7 +993,7 @@ async function handleHandEnded(
       }
     }
 
-    // 新一轮鱿鱼：下一手在分角色后、发牌前开轮（与首局相同），避免轮结弹窗刚关就立刻「已开启」。
+    // 新一轮鱿鱼：下一手在发底牌后开轮（与首局相同），由 onDeal / start_game 发牌后 notify。
 
     const rosterDirty =
       removedFromRingUserIds.length > 0 ||

@@ -454,6 +454,14 @@ export class StartGameUseCase {
       await transitionRoomGameStatus(roomId, 'starting_hand')
 
       await drainTexasDomainEvents(roleEvents)
+      // 角色分配完成后, 等待2秒再发牌
+      await this.#delay(gameRuntimeConfig.getNextHandDealAfterEndMs())
+      const dealEvents = dealCardsWithOptionalDevForce27o({
+        texas,
+        roomId,
+        phase: 'start_game'
+      })
+      await drainTexasDomainEvents(dealEvents)
       if (runtimeRoomInfo.squidGameEnabled) {
         await notifySquidRoundStartIfEligible({
           roomId,
@@ -464,14 +472,6 @@ export class StartGameUseCase {
           wsGateway: this.wsGateway
         })
       }
-      // 角色分配完成后, 等待2秒再发牌
-      await this.#delay(gameRuntimeConfig.getNextHandDealAfterEndMs())
-      const dealEvents = dealCardsWithOptionalDevForce27o({
-        texas,
-        roomId,
-        phase: 'start_game'
-      })
-      await drainTexasDomainEvents(dealEvents)
 
       // 发牌3秒后再开始游戏
       await this.#delay(gameRuntimeConfig.getNextHandStartAfterDealMs())

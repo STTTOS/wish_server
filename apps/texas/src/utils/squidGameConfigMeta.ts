@@ -2,9 +2,7 @@ export type SquidConfigFieldDef = {
   key:
     | 'squidMinParticipants'
     | 'squidPenaltyBb'
-    | 'squidRoundStartAfterRolesMs'
-    | 'squidRoundStartPacingMs'
-    | 'squidRoundEndAfterGameEndMs'
+    | 'squidRoundStartAfterDealMs'
     | 'squidRoundEndPacingMs'
   label: string
   description: string
@@ -30,26 +28,10 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     max: 20
   },
   {
-    key: 'squidRoundStartAfterRolesMs',
-    label: '分角色后至鱿鱼开局弹层（ms）',
+    key: 'squidRoundStartAfterDealMs',
+    label: '发牌后至鱿鱼开局弹层（ms）',
     description:
-      'player-roles-assigned 与 squid-round-started 之间的缓冲；仅当本手会下发 squid-round-started 时生效（人数不足、已有 active/settling 轮等不开轮则无等待）。默认 1200（1.2s）。',
-    min: 0,
-    max: 120_000
-  },
-  {
-    key: 'squidRoundStartPacingMs',
-    label: '鱿鱼轮开启弹层时长（ms）',
-    description:
-      '下发给客户端的开局弹层展示时长（默认 7000）；仅客户端计时，服务端不再 sleep 占房间锁。插入点为分角色之后、发底牌之前。',
-    min: 0,
-    max: 120_000
-  },
-  {
-    key: 'squidRoundEndAfterGameEndMs',
-    label: 'game-end 后至鱿鱼轮结弹层（ms）',
-    description:
-      'game-end 后客户端再延迟多久展示鱿鱼结算弹层（默认 4000）；由 WS afterGameEndMs 下发，服务端不阻塞 drain。',
+      '发底牌之后，客户端再延迟多久展示「血战鱿鱼已开启」。默认 1500；由 WS afterDealMs 下发。弹窗在首位 player-action-required 时关闭，不再固定展示 7s。',
     min: 0,
     max: 120_000
   },
@@ -57,7 +39,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundEndPacingMs',
     label: '鱿鱼轮结算弹层时长（ms）',
     description:
-      '结算弹层展示时长（载荷 pacingMs，默认 8000）；仅客户端计时，服务端不再 sleep 占房间锁。',
+      '结算弹层展示时长（载荷 pacingMs，默认 8000）；仅客户端计时。game-end 到弹出之间的间隔改用运行时 nextHandCountdownPushDelayMs。',
     min: 0,
     max: 120_000
   }

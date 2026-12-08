@@ -457,7 +457,13 @@ export type WsSquidRoundStartedData = {
   roundIndex: number
   totalInventory: number
   participantUserIds: number[]
-  pacingMs: number
+  /** 发牌后延迟再展示开局弹层（客户端计时；默认见 squidRoundStartAfterDealMs） */
+  afterDealMs?: number
+  /**
+   * @deprecated 开局弹窗改为首位行动时关闭，不再按固定 pacing 自动关。
+   * 旧客户端仍可能读取；新服务端可省略。
+   */
+  pacingMs?: number
   /** 单鱼基础罚金（大盲倍数），弹层展示用 */
   penaltyBb: number
 }
@@ -466,7 +472,10 @@ export type WsSquidRoundEndedData = {
   roomId: number
   matchId: number
   roundIndex: number
-  /** game-end 后延迟再展示结算弹层（客户端 sleep；服务端不再阻塞 drain） */
+  /**
+   * game-end 后延迟再展示结算弹层（客户端计时）。
+   * 与运行时 `nextHandCountdownPushDelayMs` 同值，便于对齐局间倒计时推送。
+   */
   afterGameEndMs?: number
   pacingMs: number
   rows: Array<{
