@@ -85,7 +85,10 @@ router.get(gameClientApi('/config'), async (ctx) => {
         extraFishPerRound: SQUID_EXTRA_FISH_PER_ROUND,
         tierThresholds: SQUID_FISH_TIER_THRESHOLDS,
         tierMultipliers: SQUID_FISH_TIER_MULTIPLIERS,
-        rulesText: buildSquidBloodBattleRulesZh(squidSnap.squidPenaltyBb),
+        rulesText: buildSquidBloodBattleRulesZh({
+          penaltyBb: squidSnap.squidPenaltyBb,
+          minParticipants: squidSnap.squidMinParticipants
+        }),
         ...squidSnap
       }
     })()
