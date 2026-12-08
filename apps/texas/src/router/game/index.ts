@@ -14,7 +14,7 @@ import { appClientFlags } from '../../utils/appClientFlags'
 import { QuitGameUseCase } from './services/quitGameUseCase'
 import { squidGameConfig } from '../../utils/squidGameConfig'
 import { ChipTopUpUseCase } from './services/chipTopUpUseCase'
-import { SQUID_BLOOD_BATTLE_RULES_ZH } from '../../squid/rulesCopy'
+import { buildSquidBloodBattleRulesZh } from '../../squid/rulesCopy'
 import { SubmitTopUpPlanUseCase } from './services/topUpPlanUseCase'
 import { respondFromApiResult } from '../../utils/respondFromApiResult'
 import { BUILT_IN_VOICE_USER_COOLDOWN_MS } from './builtInVoiceConstants'
@@ -78,14 +78,17 @@ router.get(gameClientApi('/config'), async (ctx) => {
     roomPresetRules: ROOM_PRESET_RULES,
     custom27oRewardTiers: CUSTOM_27O_REWARD_TIERS,
     showHomeScoreLeaders: flags.showHomeScoreLeaders,
-    squidGame: {
-      mode: 'blood_battle' as const,
-      extraFishPerRound: SQUID_EXTRA_FISH_PER_ROUND,
-      tierThresholds: SQUID_FISH_TIER_THRESHOLDS,
-      tierMultipliers: SQUID_FISH_TIER_MULTIPLIERS,
-      rulesText: SQUID_BLOOD_BATTLE_RULES_ZH,
-      ...squidGameConfig.getSnapshot()
-    }
+    squidGame: (() => {
+      const squidSnap = squidGameConfig.getSnapshot()
+      return {
+        mode: 'blood_battle' as const,
+        extraFishPerRound: SQUID_EXTRA_FISH_PER_ROUND,
+        tierThresholds: SQUID_FISH_TIER_THRESHOLDS,
+        tierMultipliers: SQUID_FISH_TIER_MULTIPLIERS,
+        rulesText: buildSquidBloodBattleRulesZh(squidSnap.squidPenaltyBb),
+        ...squidSnap
+      }
+    })()
   })
 })
 

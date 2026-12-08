@@ -458,6 +458,8 @@ export type WsSquidRoundStartedData = {
   totalInventory: number
   participantUserIds: number[]
   pacingMs: number
+  /** 单鱼基础罚金（大盲倍数），弹层展示用 */
+  penaltyBb: number
 }
 
 export type WsSquidRoundEndedData = {

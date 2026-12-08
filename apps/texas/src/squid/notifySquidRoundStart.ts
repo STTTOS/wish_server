@@ -35,7 +35,8 @@ export async function notifySquidRoundStartIfEligible(params: {
     roundIndex: started.roundIndex,
     totalInventory: started.totalInventory,
     participantUserIds: [...started.participantUserIds],
-    pacingMs: squidCfg.squidRoundStartPacingMs
+    pacingMs: squidCfg.squidRoundStartPacingMs,
+    penaltyBb: squidCfg.squidPenaltyBb
   })
   await sleep(squidCfg.squidRoundStartPacingMs)
   return started

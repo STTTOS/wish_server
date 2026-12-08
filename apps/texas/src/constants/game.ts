@@ -7,7 +7,7 @@ export const ROOM_LOWEST_BET_OPTIONS = [40, 100, 200, 400, 1000] as const
 export const ROOM_THINKING_TIME_OPTIONS = [10, 20, 30] as const
 
 export const ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MIN = 50
-export const ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MAX = 200
+export const ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MAX = 500
 
 export const ROOM_PRESET_RULES: Record<
   Exclude<RoomTableType, 'custom'>,
