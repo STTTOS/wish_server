@@ -924,6 +924,10 @@ async function handleHandEnded(
       squidHandEffects?.roundEnded &&
       squidHandEffects.roundEndedSnapshot != null
     ) {
+      const afterGameEndMs = Math.max(0, squidCfg.squidRoundEndAfterGameEndMs)
+      if (afterGameEndMs > 0) {
+        await sleep(afterGameEndMs)
+      }
       const snap = squidHandEffects.roundEndedSnapshot
       const settlingNow = getRoomSquidRound(roomId)
       if (settlingNow?.phase === 'settling') {

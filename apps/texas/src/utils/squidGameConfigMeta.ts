@@ -4,6 +4,7 @@ export type SquidConfigFieldDef = {
     | 'squidPenaltyBb'
     | 'squidRoundStartAfterRolesMs'
     | 'squidRoundStartPacingMs'
+    | 'squidRoundEndAfterGameEndMs'
     | 'squidRoundEndPacingMs'
   label: string
   description: string
@@ -45,10 +46,18 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     max: 120_000
   },
   {
+    key: 'squidRoundEndAfterGameEndMs',
+    label: 'game-end 后至鱿鱼轮结弹层（ms）',
+    description:
+      '仅在本手触发鱿鱼轮结时：game-end（摊牌结算）与 squid-round-settling/ended 之间的缓冲，便于看清底牌与最大牌型。默认 4000（4s）；0 为紧接弹出。',
+    min: 0,
+    max: 120_000
+  },
+  {
     key: 'squidRoundEndPacingMs',
     label: '鱿鱼轮结算弹层时长（ms）',
     description:
-      '一轮鱿鱼罚金结算完成后的总结弹层展示时长；默认 8000（8s）。结束后再进入局间倒计时或下一手。',
+      'squid-round-ended 中央总结弹层展示时长（载荷 pacingMs）；默认 8000（8s）。弹层后再进入局间倒计时或下一手。',
     min: 0,
     max: 120_000
   }

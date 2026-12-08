@@ -10,12 +10,14 @@ const DEFAULT_SQUID_PENALTY_BB = 3
 const DEFAULT_SQUID_ROUND_START_PACING_MS = 7_000
 const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
 const DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS = 1_200
+const DEFAULT_SQUID_ROUND_END_AFTER_GAME_END_MS = 4_000
 
 export type SquidGameConfigPatch = {
   squidMinParticipants?: unknown
   squidPenaltyBb?: unknown
   squidRoundStartAfterRolesMs?: unknown
   squidRoundStartPacingMs?: unknown
+  squidRoundEndAfterGameEndMs?: unknown
   squidRoundEndPacingMs?: unknown
 }
 
@@ -24,6 +26,7 @@ export type SquidGameConfigSnapshot = {
   squidPenaltyBb: number
   squidRoundStartAfterRolesMs: number
   squidRoundStartPacingMs: number
+  squidRoundEndAfterGameEndMs: number
   squidRoundEndPacingMs: number
 }
 
@@ -36,6 +39,7 @@ export class SquidGameConfigStore {
   #penaltyBb = DEFAULT_SQUID_PENALTY_BB
   #roundStartAfterRolesMs = DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS
   #roundStartPacingMs = DEFAULT_SQUID_ROUND_START_PACING_MS
+  #roundEndAfterGameEndMs = DEFAULT_SQUID_ROUND_END_AFTER_GAME_END_MS
   #roundEndPacingMs = DEFAULT_SQUID_ROUND_END_PACING_MS
 
   getSnapshot(): SquidGameConfigSnapshot {
@@ -44,6 +48,7 @@ export class SquidGameConfigStore {
       squidPenaltyBb: this.#penaltyBb,
       squidRoundStartAfterRolesMs: this.#roundStartAfterRolesMs,
       squidRoundStartPacingMs: this.#roundStartPacingMs,
+      squidRoundEndAfterGameEndMs: this.#roundEndAfterGameEndMs,
       squidRoundEndPacingMs: this.#roundEndPacingMs
     }
   }
@@ -80,6 +85,7 @@ export class SquidGameConfigStore {
     let penalty = this.#penaltyBb
     let afterRoles = this.#roundStartAfterRolesMs
     let startP = this.#roundStartPacingMs
+    let endAfterGameEnd = this.#roundEndAfterGameEndMs
     let endP = this.#roundEndPacingMs
 
     if (input.squidMinParticipants !== undefined) {
@@ -126,6 +132,14 @@ export class SquidGameConfigStore {
       startP = clampMs(v)
     }
 
+    if (input.squidRoundEndAfterGameEndMs !== undefined) {
+      const v = Number(input.squidRoundEndAfterGameEndMs)
+      if (!Number.isFinite(v)) {
+        return { ok: false, message: 'squidRoundEndAfterGameEndMs 无效' }
+      }
+      endAfterGameEnd = clampMs(v)
+    }
+
     if (input.squidRoundEndPacingMs !== undefined) {
       const v = Number(input.squidRoundEndPacingMs)
       if (!Number.isFinite(v)) {
@@ -138,6 +152,7 @@ export class SquidGameConfigStore {
     this.#penaltyBb = penalty
     this.#roundStartAfterRolesMs = afterRoles
     this.#roundStartPacingMs = startP
+    this.#roundEndAfterGameEndMs = endAfterGameEnd
     this.#roundEndPacingMs = endP
 
     const data = this.getSnapshot()
