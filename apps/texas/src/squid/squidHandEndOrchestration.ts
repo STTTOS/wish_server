@@ -45,7 +45,7 @@ const emptyMaps = (): SquidHandEndEffects => ({
 
 /**
  * 一手扑克结束后：在血战鱿鱼轮内发鱼；若本轮结束则桌上结算筹码。
- * 不负责开新轮（开轮在局间、下一手倒计时前进行）。
+ * 不负责开新轮（首手在 HandStarted、此后局间在 HandEnded 后开轮）。
  */
 export function applySquidEffectsAtHandEnd(params: {
   roomId: number

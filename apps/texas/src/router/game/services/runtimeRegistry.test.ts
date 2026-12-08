@@ -14,6 +14,7 @@ const fakeRoomInfo = {
   initialChips: 1000,
   thinkingTime: 30,
   isPrivate: false,
+  squidGameEnabled: false,
   owner: { id: 1, name: 'o' }
 } satisfies StartRoomInfo
 

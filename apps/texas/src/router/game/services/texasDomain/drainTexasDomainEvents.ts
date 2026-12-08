@@ -26,10 +26,12 @@ import { fetchMatchOverviewForRoom } from '../matchOverviewAggregation'
 import { handleFatalTexasEngineError } from './handleFatalTexasEngineError'
 import { ensureAchievementMailsByRank } from '../../../../services/mailReward'
 import { projectDisciplineForHandSafe } from '../../../../discipline/projectFromHand'
+import { isSquidRoundBlockingWatcherSeat } from '../../../../squid/squidBetweenHands'
 import { scoreDisciplineForHandSafe } from '../../../../discipline/scoreProjectedHand'
 import { maybeStartNextHandCountdown } from '../../../../gameRuntime/nextHandCountdown'
 import { resolveHonorRankCategories } from '../../../../styleStats/honorRankCategories'
 import { applySquidEffectsAtHandEnd } from '../../../../squid/squidHandEndOrchestration'
+import { notifySquidRoundStartIfEligible } from '../../../../squid/notifySquidRoundStart'
 import { applyStyleStatsForHandSafe } from '../../../../styleStats/applyStyleStatsForHand'
 import {
   clearPlayerTurnTimeout,
@@ -39,10 +41,6 @@ import {
   cancelNextHandCountdown,
   unregisterNextHandHooks
 } from '../../../../gameRuntime/nextHandCountdown'
-import {
-  tryStartSquidRoundBetweenHands,
-  isSquidRoundBlockingWatcherSeat
-} from '../../../../squid/squidBetweenHands'
 import prisma, {
   match,
   betRecord,
@@ -913,22 +911,16 @@ async function handleHandEnded(
 
     if (squidEnabled) {
       const seatedNow = texas.room.getPlayersBySeatStatus('on-set')
-      const started = tryStartSquidRoundBetweenHands({
+      const started = await notifySquidRoundStartIfEligible({
         roomId,
+        roomKey,
+        matchId: currentMatchId,
         squidGameEnabled: true,
-        seatedOnSet: seatedNow
+        seatedOnSet: seatedNow,
+        wsGateway
       })
       if (started) {
-        wsGateway.notifySquidRoundStarted(roomKey, {
-          roomId,
-          matchId: currentMatchId,
-          roundIndex: started.roundIndex,
-          totalInventory: started.totalInventory,
-          participantUserIds: [...started.participantUserIds],
-          pacingMs: squidCfg.squidRoundStartPacingMs
-        })
         await wsGateway.notifyGameTableRosterFromRuntime(roomKey, roomId)
-        await sleep(squidCfg.squidRoundStartPacingMs)
       }
     }
 
@@ -1055,6 +1047,20 @@ async function processTexasDomainEvent(
         data: { matchId, stage: 'pre_flop' }
       })
       wsGateway.notifyGameStart(roomKey, { matchId })
+      if (roomInfo.squidGameEnabled) {
+        const seatedNow = texas.room.getPlayersBySeatStatus('on-set')
+        const started = await notifySquidRoundStartIfEligible({
+          roomId,
+          roomKey,
+          matchId,
+          squidGameEnabled: true,
+          seatedOnSet: seatedNow,
+          wsGateway
+        })
+        if (started) {
+          await wsGateway.notifyGameTableRosterFromRuntime(roomKey, roomId)
+        }
+      }
       return
     }
     case 'BlindsPosted': {

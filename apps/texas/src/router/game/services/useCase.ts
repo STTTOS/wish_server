@@ -381,7 +381,8 @@ export class StartGameUseCase {
     )!
     const runtimeRoomInfo = {
       ...roomInfo,
-      owner: runtimeStarterMember.user
+      owner: runtimeStarterMember.user,
+      squidGameEnabled: roomInfo.squidGameEnabled === true
     }
 
     this.wsGateway.untrackEntering(roomId)

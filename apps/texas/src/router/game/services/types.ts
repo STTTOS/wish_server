@@ -12,6 +12,8 @@ export type StartRoomInfo = {
   initialChips: number
   thinkingTime: number
   isPrivate: boolean
+  /** 血战鱿鱼：开局快照，HandStarted / HandEnded 开轮用 */
+  squidGameEnabled: boolean
   /** waiting-room owner profile snapshot (for entering -> in-game bootstrap only) */
   owner: {
     id: number
