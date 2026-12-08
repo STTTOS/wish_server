@@ -252,7 +252,16 @@ export function getNextHandCountdownSnapshot(
   return { state: 'none' }
 }
 
-export function maybeStartNextHandCountdown(roomId: number) {
+export function maybeStartNextHandCountdown(
+  roomId: number,
+  options?: {
+    /**
+     * 覆盖默认 `nextHandCountdownPushDelayMs`。
+     * 鱿鱼轮结时传 afterGameEnd+pacing，等结算弹窗结束后再推局间倒计时。
+     */
+    pushDelayMs?: number
+  }
+) {
   if (countdowns.has(roomId) || pendingPushByRoomId.has(roomId)) {
     logger.info(
       `[next-hand-countdown] skip start, already scheduled or running, roomId=${roomId}`
@@ -283,7 +292,11 @@ export function maybeStartNextHandCountdown(roomId: number) {
     return
   }
 
-  const pushDelayMs = gameRuntimeConfig.getNextHandCountdownPushDelayMs()
+  const configured = gameRuntimeConfig.getNextHandCountdownPushDelayMs()
+  const pushDelayMs =
+    options?.pushDelayMs != null && Number.isFinite(options.pushDelayMs)
+      ? Math.max(0, Math.trunc(options.pushDelayMs))
+      : configured
   const pushTimer = setTimeout(() => {
     pendingPushByRoomId.delete(roomId)
     startCountdownAfterPushDelay(roomId)

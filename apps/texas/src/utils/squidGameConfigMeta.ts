@@ -48,7 +48,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundEndPacingMs',
     label: '鱿鱼轮结算弹层时长（ms）',
     description:
-      '结算弹层展示时长（载荷 pacingMs，默认 8000）；仅客户端计时。game-end 到弹出之间的间隔改用运行时 nextHandCountdownPushDelayMs。',
+      '结算弹层展示时长（载荷 pacingMs，默认 8000）。客户端按此时长展示；服务端在鱿鱼轮结时把局间倒计时推送延至 afterGameEnd+本值之后，避免倒计时与结算弹窗重叠。game-end 到弹出间隔用 nextHandCountdownPushDelayMs。',
     min: 0,
     max: 120_000
   }

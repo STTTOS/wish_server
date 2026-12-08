@@ -475,9 +475,11 @@ export type WsSquidRoundEndedData = {
   roundIndex: number
   /**
    * game-end 后延迟再展示结算弹层（客户端计时）。
-   * 与运行时 `nextHandCountdownPushDelayMs` 同值，便于对齐局间倒计时推送。
+   * 通常与运行时 `nextHandCountdownPushDelayMs` 同值；服务端会再延 `pacingMs`
+   * 后才推 `next-hand-countdown-started`，避免倒计时与结算弹窗重叠。
    */
   afterGameEndMs?: number
+  /** 结算弹层展示时长；结束后才开始下一手局间倒计时 */
   pacingMs: number
   rows: Array<{
     userId: number

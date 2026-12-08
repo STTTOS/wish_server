@@ -920,6 +920,8 @@ async function handleHandEnded(
       })
     }
 
+    /** 鱿鱼轮结时：局间倒计时推送延至结算弹窗 afterGameEnd+pacing 结束之后 */
+    let nextHandPushDelayOverrideMs: number | undefined
     if (
       squidHandEffects?.roundEnded &&
       squidHandEffects.roundEndedSnapshot != null
@@ -944,16 +946,18 @@ async function handleHandEnded(
           squidNet: recv - paid
         }
       })
-      // afterGameEndMs 与局间倒计时推送延迟共用 nextHandCountdownPushDelayMs；
-      // pacing 仅客户端计时，服务端勿 sleep 占 drain 锁。
+      const afterGameEndMs = gameRuntimeConfig.getNextHandCountdownPushDelayMs()
+      const pacingMs = squidCfg.squidRoundEndPacingMs
+      // 弹层节奏仅客户端计时；服务端用同口径推迟 next-hand 推送，勿在 drain 里 sleep。
       wsGateway.notifySquidRoundEnded(roomKey, {
         roomId,
         matchId: currentMatchId,
         roundIndex: snap.roundIndex,
-        afterGameEndMs: gameRuntimeConfig.getNextHandCountdownPushDelayMs(),
-        pacingMs: squidCfg.squidRoundEndPacingMs,
+        afterGameEndMs,
+        pacingMs,
         rows
       })
+      nextHandPushDelayOverrideMs = afterGameEndMs + pacingMs
       markSquidRoundIdleAfterSettle(roomId, snap)
     }
 
@@ -1011,7 +1015,12 @@ async function handleHandEnded(
       where: { id: roomId },
       data: { gameStatus: 'between_hands' }
     })
-    maybeStartNextHandCountdown(roomId)
+    maybeStartNextHandCountdown(
+      roomId,
+      nextHandPushDelayOverrideMs != null
+        ? { pushDelayMs: nextHandPushDelayOverrideMs }
+        : undefined
+    )
   } catch (err) {
     logger.error('HandEnded handler failed', err)
     gameRuntimeRegistry.clearRunoutRunResults(roomKey)

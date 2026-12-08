@@ -97,7 +97,7 @@ export const runtimeConfigFieldDefinitions: RuntimeConfigFieldDef[] = [
     minMs: 0,
     maxMs: 120_000,
     description:
-      '上一手 `game-end` 之后，再等待多久才广播 `next-hand-countdown-started`。鱿鱼轮结时同一值经 `squid-round-ended.afterGameEndMs` 下发，客户端用它延迟弹出结算窗，与局间倒计时推送对齐。单位：毫秒。'
+      '上一手 `game-end` 之后，再等待多久才广播 `next-hand-countdown-started`（无鱿鱼轮结时）。鱿鱼轮结时同一值经 `squid-round-ended.afterGameEndMs` 下发用于延迟弹出结算窗；局间倒计时则再延后 `squidRoundEndPacingMs`，等结算弹窗结束后才推送。单位：毫秒。'
   },
   {
     key: 'nextHandLockAtOffsetMs',
