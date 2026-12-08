@@ -19,6 +19,7 @@ export type RoomCreateInput = {
   thinkingTime?: unknown
   initialChips?: unknown
   sevenTwoBonusEnabled?: unknown
+  squidGameEnabled?: unknown
 }
 
 export type RoomCreateAuthData = {
@@ -29,6 +30,7 @@ export type RoomCreateAuthData = {
   isPrivate: boolean
   initialChips: number
   sevenTwoBonusEnabled: boolean
+  squidGameEnabled: boolean
 }
 
 export type RoomCreateAuthResult = ApiResult<RoomCreateAuthData>
@@ -43,7 +45,8 @@ export function validateRoomCreateAuth(
     thinkingTime,
     isPrivate,
     initialChips,
-    sevenTwoBonusEnabled
+    sevenTwoBonusEnabled,
+    squidGameEnabled
   } = input
 
   if (
@@ -85,7 +88,9 @@ export function validateRoomCreateAuth(
         thinkingTime: presetRule.thinkingTime,
         isPrivate,
         initialChips: lowestBetAmount * presetRule.initialChipsBbMultiplier,
-        sevenTwoBonusEnabled: false
+        sevenTwoBonusEnabled: false,
+        squidGameEnabled:
+          typeof squidGameEnabled === 'boolean' ? squidGameEnabled : false
       }
     }
   }
@@ -127,6 +132,13 @@ export function validateRoomCreateAuth(
       message: 'sevenTwoBonusEnabled 参数异常'
     }
   }
+  if (typeof squidGameEnabled !== 'boolean') {
+    return {
+      ok: false,
+      status: HTTP_STATUS.BAD_REQUEST,
+      message: 'squidGameEnabled 参数异常'
+    }
+  }
 
   return {
     ok: true,
@@ -137,7 +149,8 @@ export function validateRoomCreateAuth(
       thinkingTime,
       isPrivate,
       initialChips,
-      sevenTwoBonusEnabled
+      sevenTwoBonusEnabled,
+      squidGameEnabled
     }
   }
 }

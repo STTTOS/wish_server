@@ -44,7 +44,8 @@ router.post(roomApiClient('/create'), async (ctx) => {
     thinkingTime,
     isPrivate,
     initialChips,
-    sevenTwoBonusEnabled
+    sevenTwoBonusEnabled,
+    squidGameEnabled
   } = (ctx.request.body ?? {}) as Record<string, unknown>
   const result = await roomCreateFacade.execute({
     userId,
@@ -53,7 +54,8 @@ router.post(roomApiClient('/create'), async (ctx) => {
     thinkingTime,
     isPrivate,
     initialChips,
-    sevenTwoBonusEnabled
+    sevenTwoBonusEnabled,
+    squidGameEnabled
   })
   respondFromApiResult(ctx, result, { okMessage: '房间创建成功' })
 })

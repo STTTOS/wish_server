@@ -1,0 +1,69 @@
+import {
+  type SquidFishMap,
+  squidTotalFishInventory,
+  SQUID_MIN_PARTICIPANTS_HARD
+} from './bloodBattle'
+
+export type RoomSquidRoundPhase = 'idle' | 'active' | 'settling'
+
+export type RoomSquidRoundState = {
+  phase: RoomSquidRoundPhase
+  roundIndex: number
+  participantUserIds: number[]
+  fishByUserId: Record<number, number>
+  totalInventory: number
+  inventoryRemaining: number
+}
+
+const roundsByRoomId = new Map<number, RoomSquidRoundState>()
+
+export function getRoomSquidRound(roomId: number): RoomSquidRoundState | null {
+  return roundsByRoomId.get(roomId) ?? null
+}
+
+export function clearRoomSquidRound(roomId: number): void {
+  roundsByRoomId.delete(roomId)
+}
+
+export function canStartSquidRound(
+  squidGameEnabled: boolean,
+  minParticipantsConfigured: number,
+  seatedSquidEligibleUserIds: number[]
+): boolean {
+  if (!squidGameEnabled) return false
+  const minN = Math.max(
+    SQUID_MIN_PARTICIPANTS_HARD,
+    Math.floor(minParticipantsConfigured)
+  )
+  return seatedSquidEligibleUserIds.length >= minN
+}
+
+export function startSquidRound(params: {
+  roomId: number
+  participantUserIds: number[]
+}): RoomSquidRoundState {
+  const participantUserIds = [...new Set(params.participantUserIds)].sort(
+    (a, b) => a - b
+  )
+  const totalInventory = squidTotalFishInventory(participantUserIds.length)
+  const fishByUserId: Record<number, number> = {}
+  for (const id of participantUserIds) fishByUserId[id] = 0
+  const prev = roundsByRoomId.get(params.roomId)
+  const roundIndex = (prev?.roundIndex ?? 0) + 1
+  const state: RoomSquidRoundState = {
+    phase: 'active',
+    roundIndex,
+    participantUserIds,
+    fishByUserId,
+    totalInventory,
+    inventoryRemaining: totalInventory
+  }
+  roundsByRoomId.set(params.roomId, state)
+  return state
+}
+
+export function toSquidFishMap(
+  fishByUserId: Record<number, number>
+): SquidFishMap {
+  return fishByUserId
+}

@@ -12,7 +12,9 @@ import { GameWsGateway } from './services/gameWsGateway'
 import { gameRuntimeRegistry } from './services/runtimeKit'
 import { appClientFlags } from '../../utils/appClientFlags'
 import { QuitGameUseCase } from './services/quitGameUseCase'
+import { squidGameConfig } from '../../utils/squidGameConfig'
 import { ChipTopUpUseCase } from './services/chipTopUpUseCase'
+import { SQUID_BLOOD_BATTLE_RULES_ZH } from '../../squid/rulesCopy'
 import { SubmitTopUpPlanUseCase } from './services/topUpPlanUseCase'
 import { respondFromApiResult } from '../../utils/respondFromApiResult'
 import { BUILT_IN_VOICE_USER_COOLDOWN_MS } from './builtInVoiceConstants'
@@ -30,6 +32,11 @@ import {
   gameRuntimeConfig,
   type GameRuntimeConfigPatch
 } from '../../utils/gameRuntimeConfig'
+import {
+  SQUID_EXTRA_FISH_PER_ROUND,
+  SQUID_FISH_TIER_THRESHOLDS,
+  SQUID_FISH_TIER_MULTIPLIERS
+} from '../../squid/bloodBattle'
 import {
   recordBuiltInVoiceUserEmit,
   scheduleBuiltInVoiceBroadcast,
@@ -70,7 +77,15 @@ router.get(gameClientApi('/config'), async (ctx) => {
       ROOM_CUSTOM_INITIAL_CHIPS_BB_MULTIPLIER_MAX,
     roomPresetRules: ROOM_PRESET_RULES,
     custom27oRewardTiers: CUSTOM_27O_REWARD_TIERS,
-    showHomeScoreLeaders: flags.showHomeScoreLeaders
+    showHomeScoreLeaders: flags.showHomeScoreLeaders,
+    squidGame: {
+      mode: 'blood_battle' as const,
+      extraFishPerRound: SQUID_EXTRA_FISH_PER_ROUND,
+      tierThresholds: SQUID_FISH_TIER_THRESHOLDS,
+      tierMultipliers: SQUID_FISH_TIER_MULTIPLIERS,
+      rulesText: SQUID_BLOOD_BATTLE_RULES_ZH,
+      ...squidGameConfig.getSnapshot()
+    }
   })
 })
 

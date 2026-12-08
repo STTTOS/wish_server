@@ -305,6 +305,8 @@ model Room {
   tableType       RoomTableType   @default(standard)
   // 是否开启 27o 奖励（仅自定义有效）
   sevenTwoBonusEnabled Boolean    @default(false)
+  /// 是否开启血战鱿鱼（建房开关）
+  squidGameEnabled     Boolean    @default(false)
   createdAt       DateTime        @default(now())
   deletedAt       DateTime?
   thinkingTime    Int
@@ -608,6 +610,10 @@ model PlayerMatchRecord {
   sevenTwoBonusPaid Int @default(0)
   /// 27o 杂色奖励：该玩家本手获得的奖励筹码
   sevenTwoBonusReceived Int @default(0)
+  /// 血战鱿鱼：本手结算的鱿鱼罚金（筹码）
+  squidSettlePaid     Int @default(0)
+  /// 血战鱿鱼：本手结算的鱿鱼收益（筹码）
+  squidSettleReceived Int @default(0)
   /// 局间主动亮牌（HTTP）成功时间；用于幂等，避免重复 WS 推送
   voluntaryShowHandAt DateTime?
 

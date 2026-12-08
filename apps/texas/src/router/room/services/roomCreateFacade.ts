@@ -39,7 +39,8 @@ export class RoomCreateFacade {
       lowestBetAmount,
       initialChips,
       tableType,
-      sevenTwoBonusEnabled
+      sevenTwoBonusEnabled,
+      squidGameEnabled
     } = validated.data
 
     type TxRes =
@@ -135,6 +136,7 @@ export class RoomCreateFacade {
                 initialChips,
                 tableType,
                 sevenTwoBonusEnabled,
+                squidGameEnabled,
                 ownerId: userInfo.id,
                 activeOwnerId: userInfo.id
               }
