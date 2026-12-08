@@ -1,6 +1,6 @@
 import { gameRuntimeConfig } from '../utils/gameRuntimeConfig'
 
-/** 本手发牌后若开启了鱿鱼轮：等到 afterDeal+pacing 再 start，给说明弹窗留足时间。 */
+/** 本手发牌后若开启了鱿鱼轮且需展示说明：等到 afterDeal+pacing 再 start。holdMs=0 时不占窗口。 */
 
 const holdUntilByRoomKey = new Map<string, number>()
 

@@ -4,6 +4,7 @@ export type SquidConfigFieldDef = {
     | 'squidPenaltyBb'
     | 'squidRoundStartAfterDealMs'
     | 'squidRoundStartPacingMs'
+    | 'squidRoundStartInterRoundPacingMs'
     | 'squidRoundEndPacingMs'
   label: string
   description: string
@@ -32,15 +33,23 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundStartAfterDealMs',
     label: '发牌后至鱿鱼开局弹层（ms）',
     description:
-      '本手开鱿鱼轮时：发底牌并下发 squid-round-started 后，客户端再延迟多久展示说明弹窗。与 pacing 一起独占「发牌→start」窗口，此时不再使用 nextHandStartAfterDealMs。默认 1500。',
+      '本手开鱿鱼轮且展示说明弹窗时：发底牌并下发 squid-round-started 后，客户端再延迟多久弹出。与 pacing 一起独占「发牌→start」窗口。默认 1500。',
     min: 0,
     max: 120_000
   },
   {
     key: 'squidRoundStartPacingMs',
-    label: '鱿鱼开局说明弹层停留（ms）',
+    label: '首轮鱿鱼开局说明停留（ms）',
     description:
-      '本手开鱿鱼轮时：说明弹窗展示后的停留（默认 7000）。服务端发牌后只等 afterDeal+本值再 start；与 nextHandStartAfterDealMs 互斥。客户端按 pacingMs 自动关，亦可在首位 player-action-required 时提前关。',
+      '本房第一次开鱿鱼轮（roundIndex=1）时说明弹窗停留（默认 7000）。服务端发牌后只等 afterDeal+本值再 start。客户端可按 pacing 自动关，或在首位行动时提前关。',
+    min: 0,
+    max: 120_000
+  },
+  {
+    key: 'squidRoundStartInterRoundPacingMs',
+    label: '轮间鱿鱼开局说明停留（ms）',
+    description:
+      '同一房间再次开鱿鱼轮（roundIndex>1）时说明弹窗停留（默认 3200）。受 App 客户端开关「轮间鱿鱼开局提示」控制；关闭时不展示弹窗且不占用发牌→start 窗口。',
     min: 0,
     max: 120_000
   },

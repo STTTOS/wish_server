@@ -460,11 +460,18 @@ export type WsSquidRoundStartedData = {
   /** 发牌后延迟再展示开局说明弹层（客户端计时；默认见 squidRoundStartAfterDealMs） */
   afterDealMs?: number
   /**
-   * 说明弹层展示后的停留时长（客户端计时；默认见 squidRoundStartPacingMs）。
+   * 说明弹层展示后的停留时长（客户端计时）。
+   * 首轮默认见 `squidRoundStartPacingMs`；轮间（roundIndex>1）见
+   * `squidRoundStartInterRoundPacingMs`。`showIntro=false` 时为 0。
    * 服务端会在发牌后对齐 afterDeal+pacing 再 start；客户端到时自动关，
    * 亦可在首位 `player-action-required` 时提前关。
    */
   pacingMs?: number
+  /**
+   * 是否展示开局说明弹层。轮间可由 App 客户端开关关闭；关闭时仍开轮，
+   * 但 afterDeal/pacing/hold 为 0。缺省视为 true（旧服务端）。
+   */
+  showIntro?: boolean
   /** 单鱼基础罚金（大盲倍数），弹层展示用 */
   penaltyBb: number
 }

@@ -2,6 +2,7 @@ import type { Player } from 'texas-poker-core'
 import type { RoomSquidRoundState } from './roomSquidRuntime'
 import type { GameWsGateway } from '../router/game/services/gameWsGateway'
 
+import { appClientFlags } from '../utils/appClientFlags'
 import { squidGameConfig } from '../utils/squidGameConfig'
 import { markSquidStartIntroHold } from './squidStartIntroHold'
 import { tryStartSquidRoundBetweenHands } from './squidBetweenHands'
@@ -11,6 +12,9 @@ import { tryStartSquidRoundBetweenHands } from './squidBetweenHands'
  * 插入点（首局与后续轮相同）：**发底牌之后**（`start_game` / 局间 `onDeal`）；
  * 客户端 afterDealMs 后展示、pacingMs 停留；服务端 mark intro hold，
  * 在 start / 首位行动前对齐等待（不在 HandEnded drain 里 sleep）。
+ *
+ * 轮间（roundIndex>1）：用独立 inter-round pacing；若关闭
+ * `showSquidInterRoundStartModal` 则不展示说明、hold=0。
  */
 export async function notifySquidRoundStartIfEligible(params: {
   roomId: number
@@ -33,7 +37,13 @@ export async function notifySquidRoundStartIfEligible(params: {
     return null
   }
 
-  const squidCfg = squidGameConfig.getSnapshot()
+  const isInterRound = started.roundIndex > 1
+  const showIntro =
+    !isInterRound || appClientFlags.getShowSquidInterRoundStartModal()
+  const afterDealMs = showIntro ? squidGameConfig.getRoundStartAfterDealMs() : 0
+  const pacingMs = showIntro
+    ? squidGameConfig.getRoundStartPacingMsForRound(started.roundIndex)
+    : 0
 
   params.wsGateway.notifySquidRoundStarted(params.roomKey, {
     roomId: params.roomId,
@@ -41,14 +51,18 @@ export async function notifySquidRoundStartIfEligible(params: {
     roundIndex: started.roundIndex,
     totalInventory: started.totalInventory,
     participantUserIds: [...started.participantUserIds],
-    afterDealMs: squidCfg.squidRoundStartAfterDealMs,
-    pacingMs: squidCfg.squidRoundStartPacingMs,
-    penaltyBb: squidCfg.squidPenaltyBb
+    afterDealMs,
+    pacingMs,
+    showIntro,
+    penaltyBb: squidGameConfig.getPenaltyBb()
   })
 
   markSquidStartIntroHold(
     params.roomKey,
-    squidGameConfig.getRoundStartHoldAfterDealMs()
+    squidGameConfig.getRoundStartHoldAfterDealMs({
+      roundIndex: started.roundIndex,
+      showIntro
+    })
   )
 
   await params.wsGateway.notifyGameTableRosterFromRuntime(

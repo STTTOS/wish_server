@@ -9,8 +9,10 @@ const DEFAULT_SQUID_MIN_PARTICIPANTS = 3
 const DEFAULT_SQUID_PENALTY_BB = 3
 /** 发牌后延迟再展示开局弹窗 */
 const DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS = 1_500
-/** 开局说明弹窗最短停留（展示后起算）；服务端在首位行动前对齐等待 */
+/** 本房首轮鱿鱼开局说明弹窗停留（展示后起算） */
 const DEFAULT_SQUID_ROUND_START_PACING_MS = 7_000
+/** 轮间（roundIndex>1）再开轮说明弹窗停留 */
+const DEFAULT_SQUID_ROUND_START_INTER_ROUND_PACING_MS = 3_200
 const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
 
 export type SquidGameConfigPatch = {
@@ -18,6 +20,7 @@ export type SquidGameConfigPatch = {
   squidPenaltyBb?: unknown
   squidRoundStartAfterDealMs?: unknown
   squidRoundStartPacingMs?: unknown
+  squidRoundStartInterRoundPacingMs?: unknown
   squidRoundEndPacingMs?: unknown
 }
 
@@ -26,6 +29,7 @@ export type SquidGameConfigSnapshot = {
   squidPenaltyBb: number
   squidRoundStartAfterDealMs: number
   squidRoundStartPacingMs: number
+  squidRoundStartInterRoundPacingMs: number
   squidRoundEndPacingMs: number
 }
 
@@ -38,6 +42,8 @@ export class SquidGameConfigStore {
   #penaltyBb = DEFAULT_SQUID_PENALTY_BB
   #roundStartAfterDealMs = DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS
   #roundStartPacingMs = DEFAULT_SQUID_ROUND_START_PACING_MS
+  #roundStartInterRoundPacingMs =
+    DEFAULT_SQUID_ROUND_START_INTER_ROUND_PACING_MS
   #roundEndPacingMs = DEFAULT_SQUID_ROUND_END_PACING_MS
 
   getSnapshot(): SquidGameConfigSnapshot {
@@ -46,6 +52,7 @@ export class SquidGameConfigStore {
       squidPenaltyBb: this.#penaltyBb,
       squidRoundStartAfterDealMs: this.#roundStartAfterDealMs,
       squidRoundStartPacingMs: this.#roundStartPacingMs,
+      squidRoundStartInterRoundPacingMs: this.#roundStartInterRoundPacingMs,
       squidRoundEndPacingMs: this.#roundEndPacingMs
     }
   }
@@ -66,13 +73,34 @@ export class SquidGameConfigStore {
     return this.#roundStartPacingMs
   }
 
+  getRoundStartInterRoundPacingMs(): number {
+    return this.#roundStartInterRoundPacingMs
+  }
+
   getRoundEndPacingMs(): number {
     return this.#roundEndPacingMs
   }
 
-  /** 发牌后到首位行动前：展示延迟 + 说明弹窗停留 */
-  getRoundStartHoldAfterDealMs(): number {
-    return this.#roundStartAfterDealMs + this.#roundStartPacingMs
+  /** 按轮次取开局说明停留：首轮用 squidRoundStartPacingMs，轮间用 InterRound */
+  getRoundStartPacingMsForRound(roundIndex: number): number {
+    return roundIndex > 1
+      ? this.#roundStartInterRoundPacingMs
+      : this.#roundStartPacingMs
+  }
+
+  /**
+   * 发牌后到 start 前的 intro hold。
+   * `showIntro=false`（轮间提示关闭）时不占用窗口，交还 nextHandStartAfterDealMs。
+   */
+  getRoundStartHoldAfterDealMs(params: {
+    roundIndex: number
+    showIntro: boolean
+  }): number {
+    if (!params.showIntro) return 0
+    return (
+      this.#roundStartAfterDealMs +
+      this.getRoundStartPacingMsForRound(params.roundIndex)
+    )
   }
 
   applyPatch(
@@ -91,6 +119,7 @@ export class SquidGameConfigStore {
     let penalty = this.#penaltyBb
     let afterDeal = this.#roundStartAfterDealMs
     let startP = this.#roundStartPacingMs
+    let interStartP = this.#roundStartInterRoundPacingMs
     let endP = this.#roundEndPacingMs
 
     if (input.squidMinParticipants !== undefined) {
@@ -137,6 +166,17 @@ export class SquidGameConfigStore {
       startP = clampMs(v)
     }
 
+    if (input.squidRoundStartInterRoundPacingMs !== undefined) {
+      const v = Number(input.squidRoundStartInterRoundPacingMs)
+      if (!Number.isFinite(v)) {
+        return {
+          ok: false,
+          message: 'squidRoundStartInterRoundPacingMs 无效'
+        }
+      }
+      interStartP = clampMs(v)
+    }
+
     if (input.squidRoundEndPacingMs !== undefined) {
       const v = Number(input.squidRoundEndPacingMs)
       if (!Number.isFinite(v)) {
@@ -149,6 +189,7 @@ export class SquidGameConfigStore {
     this.#penaltyBb = penalty
     this.#roundStartAfterDealMs = afterDeal
     this.#roundStartPacingMs = startP
+    this.#roundStartInterRoundPacingMs = interStartP
     this.#roundEndPacingMs = endP
 
     const data = this.getSnapshot()
