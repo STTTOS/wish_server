@@ -1,3 +1,5 @@
+import { SQUID_MIN_PARTICIPANTS_HARD } from './bloodBattle'
+
 export type SquidBloodBattleRulesInput = {
   penaltyBb: number
   minParticipants: number
@@ -8,7 +10,10 @@ export function buildSquidBloodBattleRulesZh(
   input: SquidBloodBattleRulesInput
 ): string {
   const unit = Math.max(1, Math.floor(input.penaltyBb))
-  const minP = Math.max(1, Math.floor(input.minParticipants))
+  const minP = Math.max(
+    SQUID_MIN_PARTICIPANTS_HARD,
+    Math.floor(input.minParticipants)
+  )
   return `血战鱿鱼（附加玩法，不影响牌型）
 
 · 开局人数：牌桌已开启本玩法，且下一手发牌前在座人数达到 ${minP} 人时，将自动开始新一轮鱿鱼（分角色完成后、发底牌前中央提示）；不足 ${minP} 人不新开轮，待人数满足后再开。
