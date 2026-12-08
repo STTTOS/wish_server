@@ -21,24 +21,43 @@ export async function notifySquidRoundStartIfEligible(params: {
   seatedOnSet: Player[]
   wsGateway: GameWsGateway
 }): Promise<RoomSquidRoundState | null> {
+  if (!params.squidGameEnabled || params.matchId == null) {
+    return null
+  }
+
   const started = tryStartSquidRoundBetweenHands({
     roomId: params.roomId,
-    squidGameEnabled: params.squidGameEnabled,
+    squidGameEnabled: true,
     seatedOnSet: params.seatedOnSet
   })
-  if (!started || params.matchId == null) return started
+  if (started == null) {
+    return null
+  }
 
+  const matchId = params.matchId
   const squidCfg = squidGameConfig.getSnapshot()
+
+  // 仅在实际广播 squid-round-started 时占用节奏（afterRoles + 弹层 pacing）
+  const afterRolesMs = Math.max(0, squidCfg.squidRoundStartAfterRolesMs)
+  if (afterRolesMs > 0) {
+    await sleep(afterRolesMs)
+  }
+
   params.wsGateway.notifySquidRoundStarted(params.roomKey, {
     roomId: params.roomId,
-    matchId: params.matchId,
+    matchId,
     roundIndex: started.roundIndex,
     totalInventory: started.totalInventory,
     participantUserIds: [...started.participantUserIds],
     pacingMs: squidCfg.squidRoundStartPacingMs,
     penaltyBb: squidCfg.squidPenaltyBb
   })
-  await sleep(squidCfg.squidRoundStartPacingMs)
+
+  const startPacingMs = Math.max(0, squidCfg.squidRoundStartPacingMs)
+  if (startPacingMs > 0) {
+    await sleep(startPacingMs)
+  }
+
   await params.wsGateway.notifyGameTableRosterFromRuntime(
     params.roomKey,
     params.roomId

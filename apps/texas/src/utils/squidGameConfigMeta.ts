@@ -2,6 +2,7 @@ export type SquidConfigFieldDef = {
   key:
     | 'squidMinParticipants'
     | 'squidPenaltyBb'
+    | 'squidRoundStartAfterRolesMs'
     | 'squidRoundStartPacingMs'
     | 'squidRoundEndPacingMs'
   label: string
@@ -28,10 +29,18 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     max: 20
   },
   {
+    key: 'squidRoundStartAfterRolesMs',
+    label: '分角色后至鱿鱼开局弹层（ms）',
+    description:
+      'player-roles-assigned 与 squid-round-started 之间的缓冲；仅当本手会下发 squid-round-started 时生效（人数不足、已有 active/settling 轮等不开轮则无等待）。默认 1200（1.2s）。',
+    min: 0,
+    max: 120_000
+  },
+  {
     key: 'squidRoundStartPacingMs',
     label: '鱿鱼轮开启弹层时长（ms）',
     description:
-      'HandStarted 时中央提示（总鱼数等）展示时长；默认 7000（7s）。轮结后不在结算窗后立刻开新轮，与首局同一插入点。',
+      'squid-round-started 载荷 pacingMs + 服务端发牌前等待；无 squid-round-started 则不占用。默认 7000（7s）。插入点为分角色之后、发底牌之前。',
     min: 0,
     max: 120_000
   },

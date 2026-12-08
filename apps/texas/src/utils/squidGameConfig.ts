@@ -9,10 +9,12 @@ const DEFAULT_SQUID_MIN_PARTICIPANTS = 3
 const DEFAULT_SQUID_PENALTY_BB = 3
 const DEFAULT_SQUID_ROUND_START_PACING_MS = 7_000
 const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
+const DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS = 1_200
 
 export type SquidGameConfigPatch = {
   squidMinParticipants?: unknown
   squidPenaltyBb?: unknown
+  squidRoundStartAfterRolesMs?: unknown
   squidRoundStartPacingMs?: unknown
   squidRoundEndPacingMs?: unknown
 }
@@ -20,6 +22,7 @@ export type SquidGameConfigPatch = {
 export type SquidGameConfigSnapshot = {
   squidMinParticipants: number
   squidPenaltyBb: number
+  squidRoundStartAfterRolesMs: number
   squidRoundStartPacingMs: number
   squidRoundEndPacingMs: number
 }
@@ -31,6 +34,7 @@ function clampMs(n: number): number {
 export class SquidGameConfigStore {
   #minParticipants = DEFAULT_SQUID_MIN_PARTICIPANTS
   #penaltyBb = DEFAULT_SQUID_PENALTY_BB
+  #roundStartAfterRolesMs = DEFAULT_SQUID_ROUND_START_AFTER_ROLES_MS
   #roundStartPacingMs = DEFAULT_SQUID_ROUND_START_PACING_MS
   #roundEndPacingMs = DEFAULT_SQUID_ROUND_END_PACING_MS
 
@@ -38,6 +42,7 @@ export class SquidGameConfigStore {
     return {
       squidMinParticipants: this.#minParticipants,
       squidPenaltyBb: this.#penaltyBb,
+      squidRoundStartAfterRolesMs: this.#roundStartAfterRolesMs,
       squidRoundStartPacingMs: this.#roundStartPacingMs,
       squidRoundEndPacingMs: this.#roundEndPacingMs
     }
@@ -73,6 +78,7 @@ export class SquidGameConfigStore {
 
     let minP = this.#minParticipants
     let penalty = this.#penaltyBb
+    let afterRoles = this.#roundStartAfterRolesMs
     let startP = this.#roundStartPacingMs
     let endP = this.#roundEndPacingMs
 
@@ -104,6 +110,14 @@ export class SquidGameConfigStore {
       penalty = v
     }
 
+    if (input.squidRoundStartAfterRolesMs !== undefined) {
+      const v = Number(input.squidRoundStartAfterRolesMs)
+      if (!Number.isFinite(v)) {
+        return { ok: false, message: 'squidRoundStartAfterRolesMs 无效' }
+      }
+      afterRoles = clampMs(v)
+    }
+
     if (input.squidRoundStartPacingMs !== undefined) {
       const v = Number(input.squidRoundStartPacingMs)
       if (!Number.isFinite(v)) {
@@ -122,6 +136,7 @@ export class SquidGameConfigStore {
 
     this.#minParticipants = minP
     this.#penaltyBb = penalty
+    this.#roundStartAfterRolesMs = afterRoles
     this.#roundStartPacingMs = startP
     this.#roundEndPacingMs = endP
 
