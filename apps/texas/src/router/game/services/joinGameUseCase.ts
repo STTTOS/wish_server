@@ -14,6 +14,7 @@ import { HTTP_STATUS } from '../../../constants/httpStatus'
 import { MAX_PLAYERS_COUNT } from '../../../constants/game'
 import { drainAndInterpretTexas } from './texasDomain/drainTexasDomainEvents'
 import { getTexasEventContextForRoom } from './texasDomain/texasEventContext'
+import { shouldBlockSquidMidRoundSeat } from '../../../squid/squidBetweenHands'
 import { handleFatalTexasEngineError } from './texasDomain/handleFatalTexasEngineError'
 
 type EnsureMemberTxResult =
@@ -125,7 +126,12 @@ export class JoinGameUseCase {
 
     const pre = await prisma.room.findUnique({
       where: { id: roomId },
-      select: { id: true, gameStatus: true, deletedAt: true }
+      select: {
+        id: true,
+        gameStatus: true,
+        deletedAt: true,
+        squidGameEnabled: true
+      }
     })
     if (!pre || pre.deletedAt) {
       return {
@@ -185,6 +191,9 @@ export class JoinGameUseCase {
     }
 
     const engineRoomStatus = texas.room.status
+    const squidGameEnabled = pre.squidGameEnabled === true
+    const blockSquidSeat = (uid: number) =>
+      shouldBlockSquidMidRoundSeat(roomId, uid, squidGameEnabled)
 
     try {
       const seatStatus = texas.room.getPlayerSeatStatusById(userId)
@@ -196,7 +205,7 @@ export class JoinGameUseCase {
         return { ok: true, data: null }
       }
       if (seatStatus === 'hang') {
-        if (engineRoomStatus === 'seats_open') {
+        if (engineRoomStatus === 'seats_open' && !blockSquidSeat(userId)) {
           texas.room.seatById(userId)
           gameRuntimeRegistry.enqueuePendingPostBigBlind(roomKey, userId)
           await drainAndInterpretTexas(getTexasEventContextForRoom(roomKey))
@@ -230,7 +239,7 @@ export class JoinGameUseCase {
         name: userRow.name
       })
 
-      if (engineRoomStatus === 'seats_locked') {
+      if (engineRoomStatus === 'seats_locked' || blockSquidSeat(userId)) {
         texas.room.join(player)
       } else {
         texas.room.join(player)
@@ -268,7 +277,11 @@ export class JoinGameUseCase {
           if (st === 'on-set') {
             return { ok: true, data: null }
           }
-          if (st === 'hang' && texas.room.status === 'seats_open') {
+          if (
+            st === 'hang' &&
+            texas.room.status === 'seats_open' &&
+            !blockSquidSeat(userId)
+          ) {
             try {
               texas.room.seatById(userId)
               await drainAndInterpretTexas(getTexasEventContextForRoom(roomKey))

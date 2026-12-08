@@ -97,7 +97,8 @@ router.post(roomApiClient('/list'), async (ctx) => {
       members,
       gameStatus,
       tableType,
-      sevenTwoBonusEnabled
+      sevenTwoBonusEnabled,
+      squidGameEnabled
     }) => {
       return {
         id,
@@ -113,6 +114,7 @@ router.post(roomApiClient('/list'), async (ctx) => {
         lowestBetAmount,
         tableType,
         sevenTwoBonusEnabled,
+        squidGameEnabled,
         createdAt: dayjs(createdAt).format(timeFormat),
         memberCount: members.length
       }

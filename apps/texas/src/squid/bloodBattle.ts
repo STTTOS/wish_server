@@ -114,12 +114,28 @@ export function shouldEndSquidBloodBattleRound(params: {
   )
 }
 
+/** 获得该条数后须主动亮牌（与 27o 自动秀牌一致）：第 1、3 条 */
+export const SQUID_FISH_COUNTS_REQUIRING_ACTIVE_SHOW = [1, 3] as const
+
+export function squidFishCountRequiresActiveShow(
+  fishCountAfterAward: number
+): boolean {
+  const c = Math.max(0, Math.floor(fishCountAfterAward))
+  return c === 1 || c === 3
+}
+
 export type SquidFishAwardEligibility = {
   outcome: 'showdown' | 'fold_win'
   soloMainPotWinnerUserId: number | null
   winnerShowedAtShowdown: boolean
+  holderFishCountBeforeAward: number
 }
 
+/**
+ * 获鱼：独赢主池。
+ * - 弃牌胜：可获鱼；若发后为第 1/3 条则局末自动亮牌（同 27o）。
+ * - 摊牌胜：须参与亮牌比牌。
+ */
 export function isEligibleForSquidFishAward(
   input: SquidFishAwardEligibility
 ): boolean {

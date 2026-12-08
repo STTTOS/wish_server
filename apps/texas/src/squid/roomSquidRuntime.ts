@@ -25,6 +25,23 @@ export function clearRoomSquidRound(roomId: number): void {
   roundsByRoomId.delete(roomId)
 }
 
+/** 本轮结算完毕：保留房间鱿鱼上下文，供客户端左上角库存常驻（轮间为 0，下轮开局再刷新） */
+export function markSquidRoundIdleAfterSettle(
+  roomId: number,
+  from: RoomSquidRoundState
+): RoomSquidRoundState {
+  const state: RoomSquidRoundState = {
+    phase: 'idle',
+    roundIndex: from.roundIndex,
+    participantUserIds: [],
+    fishByUserId: {},
+    totalInventory: from.totalInventory,
+    inventoryRemaining: 0
+  }
+  roundsByRoomId.set(roomId, state)
+  return state
+}
+
 export function canStartSquidRound(
   squidGameEnabled: boolean,
   minParticipantsConfigured: number,

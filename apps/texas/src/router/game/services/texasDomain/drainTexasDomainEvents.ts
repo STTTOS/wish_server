@@ -529,6 +529,9 @@ async function handleHandEnded(
     const sevenTwoAutoShownUserIds = new Set<number>(
       Array.from(sevenTwoBonusByUserId.receivedByUserId.keys())
     )
+    if (squidHandEffects?.squidAutoShownUserId != null) {
+      sevenTwoAutoShownUserIds.add(squidHandEffects.squidAutoShownUserId)
+    }
     const sortedSeated = [...seated].sort((a, b) => {
       const aFold = a.getStatus() === 'out'
       const bFold = b.getStatus() === 'out'

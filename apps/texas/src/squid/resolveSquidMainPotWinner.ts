@@ -6,7 +6,19 @@ type HandEndedPayload = Extract<
   { type: 'HandEnded' }
 >['payload']
 
-/** 独赢主池玩家；平分主池或仅边池胜返回 null */
+function soloWinnerIdFromRunWinnerUserIds(
+  winnerUserIds: number[] | undefined
+): number | null {
+  if (!Array.isArray(winnerUserIds) || winnerUserIds.length !== 1) {
+    return null
+  }
+  return winnerUserIds[0]!
+}
+
+/**
+ * 独赢主池：弃牌胜唯一未 fold；摊牌为仍在场玩家中牌力唯一最大。
+ * 二次跑马：两跑均须同一人为唯一最大牌力，否则不发鱼。
+ */
 export function resolveSoloMainPotWinnerForSquid(params: {
   handPayload: HandEndedPayload
   seatedPlayers: Player[]
@@ -18,10 +30,19 @@ export function resolveSoloMainPotWinnerForSquid(params: {
     return active[0]!.getUserInfo().id
   }
 
+  const runCount = p.runCount ?? 1
+  if (runCount === 2 && Array.isArray(p.runs) && p.runs.length >= 2) {
+    const w1 = soloWinnerIdFromRunWinnerUserIds(p.runs[0]?.winnerUserIds)
+    const w2 = soloWinnerIdFromRunWinnerUserIds(p.runs[1]?.winnerUserIds)
+    if (w1 == null || w2 == null || w1 !== w2) return null
+    return w1
+  }
+
   const run0 = p.runs?.[0]
   const winnerUserIds = run0?.winnerUserIds
-  if (Array.isArray(winnerUserIds) && winnerUserIds.length === 1) {
-    return winnerUserIds[0]!
+  const soloFromRun = soloWinnerIdFromRunWinnerUserIds(winnerUserIds)
+  if (soloFromRun != null) {
+    return soloFromRun
   }
 
   const active = seatedPlayers.filter((pl) => pl.getStatus() !== 'out')

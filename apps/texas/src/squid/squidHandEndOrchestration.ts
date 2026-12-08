@@ -3,18 +3,19 @@ import type { TexasDomainEvent } from 'texas-poker-core'
 
 import { applySquidSettlementOnTable } from './applySquidSettlementOnTable'
 import {
-  isEligibleForSquidFishAward,
-  shouldEndSquidBloodBattleRound
-} from './bloodBattle'
-import {
   winnerShowedAtShowdownForSquid,
   resolveSoloMainPotWinnerForSquid
 } from './resolveSquidMainPotWinner'
 import {
+  isEligibleForSquidFishAward,
+  shouldEndSquidBloodBattleRound,
+  squidFishCountRequiresActiveShow
+} from './bloodBattle'
+import {
   awardSquidFish,
   getRoomSquidRound,
-  clearRoomSquidRound,
-  type RoomSquidRoundState
+  type RoomSquidRoundState,
+  markSquidRoundIdleAfterSettle
 } from './roomSquidRuntime'
 
 type HandEndedPayload = Extract<
@@ -27,6 +28,8 @@ export type SquidHandEndEffects = {
   squidSettleReceived: Map<number, number>
   roundEnded: boolean
   fishAwardedUserId: number | null
+  /** 本手获第 1/3 条鱼：局末自动亮牌（同 27o） */
+  squidAutoShownUserId: number | null
   /** 轮结清零前的快照，供 WS 弹层 */
   roundEndedSnapshot: RoomSquidRoundState | null
 }
@@ -36,6 +39,7 @@ const emptyMaps = (): SquidHandEndEffects => ({
   squidSettleReceived: new Map(),
   roundEnded: false,
   fishAwardedUserId: null,
+  squidAutoShownUserId: null,
   roundEndedSnapshot: null
 })
 
@@ -68,23 +72,30 @@ export function applySquidEffectsAtHandEnd(params: {
     })
 
   let fishAwardedUserId: number | null = null
-  if (
-    soloWinnerId != null &&
-    participantSet.has(soloWinnerId) &&
-    round.inventoryRemaining > 0 &&
-    isEligibleForSquidFishAward({
-      outcome: params.handPayload.outcome,
-      soloMainPotWinnerUserId: soloWinnerId,
-      winnerShowedAtShowdown: showed
-    })
-  ) {
-    awardSquidFish(params.roomId, soloWinnerId)
-    fishAwardedUserId = soloWinnerId
+  let squidAutoShownUserId: number | null = null
+  if (soloWinnerId != null && participantSet.has(soloWinnerId)) {
+    const fishBefore = Math.max(0, round.fishByUserId[soloWinnerId] ?? 0)
+    if (
+      round.inventoryRemaining > 0 &&
+      isEligibleForSquidFishAward({
+        outcome: params.handPayload.outcome,
+        soloMainPotWinnerUserId: soloWinnerId,
+        winnerShowedAtShowdown: showed,
+        holderFishCountBeforeAward: fishBefore
+      })
+    ) {
+      awardSquidFish(params.roomId, soloWinnerId)
+      fishAwardedUserId = soloWinnerId
+      const fishAfter = fishBefore + 1
+      if (squidFishCountRequiresActiveShow(fishAfter)) {
+        squidAutoShownUserId = soloWinnerId
+      }
+    }
   }
 
   const afterFish = getRoomSquidRound(params.roomId)
   if (!afterFish || afterFish.phase !== 'active') {
-    return { ...emptyMaps(), fishAwardedUserId }
+    return { ...emptyMaps(), fishAwardedUserId, squidAutoShownUserId }
   }
 
   if (
@@ -94,7 +105,7 @@ export function applySquidEffectsAtHandEnd(params: {
       inventoryRemaining: afterFish.inventoryRemaining
     })
   ) {
-    return { ...emptyMaps(), fishAwardedUserId }
+    return { ...emptyMaps(), fishAwardedUserId, squidAutoShownUserId }
   }
 
   const endedSnapshot: RoomSquidRoundState = {
@@ -110,13 +121,14 @@ export function applySquidEffectsAtHandEnd(params: {
     bigBlind: params.bigBlind
   })
 
-  clearRoomSquidRound(params.roomId)
+  markSquidRoundIdleAfterSettle(params.roomId, endedSnapshot)
 
   return {
     squidSettlePaid: settlement.paidByUserId,
     squidSettleReceived: settlement.receivedByUserId,
     roundEnded: true,
     fishAwardedUserId,
+    squidAutoShownUserId,
     roundEndedSnapshot: endedSnapshot
   }
 }

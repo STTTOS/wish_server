@@ -14,7 +14,7 @@ export function tryStartSquidRoundBetweenHands(params: {
   seatedOnSet: Player[]
 }): RoomSquidRoundState | null {
   if (!params.squidGameEnabled) return null
-  if (getRoomSquidRound(params.roomId)) return null
+  if (getRoomSquidRound(params.roomId)?.phase === 'active') return null
   const seatedIds = params.seatedOnSet.map((p) => p.getUserInfo().id)
   const { squidMinParticipants } = squidGameConfig.getSnapshot()
   if (!canStartSquidRound(true, squidMinParticipants, seatedIds)) {
@@ -29,4 +29,18 @@ export function tryStartSquidRoundBetweenHands(params: {
 export function isSquidRoundBlockingWatcherSeat(roomId: number): boolean {
   const round = getRoomSquidRound(roomId)
   return round?.phase === 'active'
+}
+
+/**
+ * 鱿鱼轮进行中：非本轮参与者不得入座（须保持观战；轮结 idle 后再入座参与下一轮）。
+ */
+export function shouldBlockSquidMidRoundSeat(
+  roomId: number,
+  userId: number,
+  squidGameEnabled: boolean
+): boolean {
+  if (!squidGameEnabled) return false
+  const round = getRoomSquidRound(roomId)
+  if (!round || round.phase !== 'active') return false
+  return !round.participantUserIds.includes(userId)
 }
