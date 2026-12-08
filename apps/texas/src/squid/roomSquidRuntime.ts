@@ -85,6 +85,34 @@ export function toSquidFishMap(
   return fishByUserId
 }
 
+/** 轮末：停止发鱼，保留参与者与鱼数，待 WS 结算弹层后再 idle */
+export function markSquidRoundSettling(
+  roomId: number
+): RoomSquidRoundState | null {
+  const state = roundsByRoomId.get(roomId)
+  if (!state || state.phase !== 'active') return null
+  const next: RoomSquidRoundState = {
+    ...state,
+    phase: 'settling',
+    inventoryRemaining: 0
+  }
+  roundsByRoomId.set(roomId, next)
+  return next
+}
+
+export function toWsSquidRoundSnapshot(
+  state: RoomSquidRoundState
+): import('@wishufree/texas-ws-contract').WsSquidRoundSnapshot {
+  return {
+    phase: state.phase,
+    roundIndex: state.roundIndex,
+    totalInventory: state.totalInventory,
+    inventoryRemaining: state.inventoryRemaining,
+    participantUserIds: [...state.participantUserIds],
+    fishByUserId: { ...state.fishByUserId }
+  }
+}
+
 export function awardSquidFish(roomId: number, userId: number): boolean {
   const state = roundsByRoomId.get(roomId)
   if (!state || state.phase !== 'active') return false

@@ -20,7 +20,6 @@ import { getTexasEventContextForRoom } from './texasEventContext'
 import { appendMatchDomainEventTape } from './matchDomainEventTape'
 import { squidGameConfig } from '../../../../utils/squidGameConfig'
 import { CUSTOM_27O_REWARD_TIERS } from '../../../../constants/game'
-import { getRoomSquidRound } from '../../../../squid/roomSquidRuntime'
 import { gameRuntimeConfig } from '../../../../utils/gameRuntimeConfig'
 import { fetchMatchOverviewForRoom } from '../matchOverviewAggregation'
 import { handleFatalTexasEngineError } from './handleFatalTexasEngineError'
@@ -33,6 +32,7 @@ import { resolveHonorRankCategories } from '../../../../styleStats/honorRankCate
 import { applySquidEffectsAtHandEnd } from '../../../../squid/squidHandEndOrchestration'
 import { notifySquidRoundStartIfEligible } from '../../../../squid/notifySquidRoundStart'
 import { applyStyleStatsForHandSafe } from '../../../../styleStats/applyStyleStatsForHand'
+import { resolveSquidSettlementPlayers } from '../../../../squid/resolveSquidSettlementPlayers'
 import {
   clearPlayerTurnTimeout,
   schedulePlayerTurnTimeout
@@ -53,6 +53,11 @@ import {
   setRunoutConsentFinalizer,
   startRunoutConsentSession
 } from './runoutConsentSession'
+import {
+  getRoomSquidRound,
+  toWsSquidRoundSnapshot,
+  markSquidRoundIdleAfterSettle
+} from '../../../../squid/roomSquidRuntime'
 import {
   computeRunWagers,
   runAwardsFromPoolMaps,
@@ -514,10 +519,15 @@ async function handleHandEnded(
 
     const squidEnabled = roomRule?.squidGameEnabled === true
     const squidCfg = squidGameConfig.getSnapshot()
+    const squidRoundAtHandEnd = getRoomSquidRound(roomId)
     const squidHandEffects = squidEnabled
       ? applySquidEffectsAtHandEnd({
           roomId,
           seatedPlayersInHand: seated,
+          settlementPlayers: resolveSquidSettlementPlayers(
+            texas,
+            squidRoundAtHandEnd?.participantUserIds ?? []
+          ),
           handPayload: p,
           penaltyBb: squidCfg.squidPenaltyBb,
           bigBlind: roomRule?.lowestBetAmount ?? 1
@@ -751,6 +761,43 @@ async function handleHandEnded(
           }
         }
       }
+
+      if (
+        squidHandEffects?.roundEnded &&
+        squidHandEffects.roundEndedSnapshot != null
+      ) {
+        const seatedIds = new Set(seated.map((pl) => pl.getUserInfo().id))
+        for (const uid of squidHandEffects.roundEndedSnapshot
+          .participantUserIds) {
+          if (seatedIds.has(uid)) continue
+          const squidSettlePaid = squidHandEffects.squidSettlePaid.get(uid) ?? 0
+          const squidSettleReceived =
+            squidHandEffects.squidSettleReceived.get(uid) ?? 0
+          if (squidSettlePaid === 0 && squidSettleReceived === 0) continue
+          try {
+            await tx.playerMatchRecord.update({
+              where: {
+                matchId_userId: {
+                  matchId: currentMatchId,
+                  userId: uid
+                }
+              },
+              data: { squidSettlePaid, squidSettleReceived }
+            })
+          } catch (err) {
+            if (
+              err instanceof Prisma.PrismaClientKnownRequestError &&
+              err.code === 'P2025'
+            ) {
+              logger.error(
+                `[HandEnded] playerMatchRecord missing (squid off-seat) matchId=${currentMatchId} userId=${uid}`
+              )
+            } else {
+              throw err
+            }
+          }
+        }
+      }
     })
 
     await applyStyleStatsForHandSafe(currentMatchId)
@@ -852,6 +899,14 @@ async function handleHandEnded(
       squidHandEffects.roundEndedSnapshot != null
     ) {
       const snap = squidHandEffects.roundEndedSnapshot
+      const settlingNow = getRoomSquidRound(roomId)
+      if (settlingNow?.phase === 'settling') {
+        wsGateway.notifySquidRoundSettling(roomKey, {
+          roomId,
+          matchId: currentMatchId,
+          squidRound: toWsSquidRoundSnapshot(settlingNow)
+        })
+      }
       const rows = snap.participantUserIds.map((uid) => {
         const paid = squidHandEffects.squidSettlePaid.get(uid) ?? 0
         const recv = squidHandEffects.squidSettleReceived.get(uid) ?? 0
@@ -871,6 +926,7 @@ async function handleHandEnded(
         rows
       })
       await sleep(squidCfg.squidRoundEndPacingMs)
+      markSquidRoundIdleAfterSettle(roomId, snap)
     }
 
     texas.unlockSeats()

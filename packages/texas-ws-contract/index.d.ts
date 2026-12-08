@@ -484,6 +484,13 @@ export type WsSquidFishAwardedData = {
   inventoryRemaining: number
 }
 
+/** 本轮结束条件已满足，桌上筹码结算中；`squidRound.phase === 'settling'` */
+export type WsSquidRoundSettlingData = {
+  roomId: number
+  matchId: number
+  squidRound: WsSquidRoundSnapshot
+}
+
 export type WsGameRoomReplayItem = {
   seq: number
   payload: Record<string, unknown>
@@ -531,6 +538,7 @@ export type WsEventDataMap = {
   'game-table-roster': WsGameTableRosterData
   'player-hand-voluntarily-shown': WsPlayerHandVoluntarilyShownData
   'squid-round-started': WsSquidRoundStartedData
+  'squid-round-settling': WsSquidRoundSettlingData
   'squid-round-ended': WsSquidRoundEndedData
   'squid-fish-awarded': WsSquidFishAwardedData
   'game-room-replay': WsGameRoomReplayData

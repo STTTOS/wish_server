@@ -17,6 +17,7 @@ import { getCurrentMatchIdWithFallback } from './currentMatch'
 import { buildLastGameEndForViewer } from './lastGameEndSnapshot'
 import { getRoomSquidRound } from '../../../squid/roomSquidRuntime'
 import { gameRuntimeConfig } from '../../../utils/gameRuntimeConfig'
+import { squidFishCountForSeat } from '../../../squid/squidFishCountForSeat'
 import { getNextHandCountdownSnapshot } from '../../../gameRuntime/nextHandCountdown'
 import { getScheduledPlayerTurnDeadline } from './texasDomain/playerTurnTimeoutScheduler'
 import {
@@ -47,6 +48,7 @@ export type FetchCurrentGameStatePayload = {
     onlineStatus: 'online' | 'offline'
     rankCategory?: RankCategory
     rankStrength: number
+    squidFishCount?: number
   }>
   /** 与 WS `game-table-roster.watchers` 字段名对齐。 */
   watchers: Array<{
@@ -207,16 +209,11 @@ export async function buildGameTableRosterData(input: {
   for (const p of seatPlayers) ids.push(p.getUserInfo().id)
   for (const p of hangPlayers) ids.push(p.getUserInfo().id)
   const profileById = await loadUserProfilesByIds(ids)
-  const squidRound = getRoomSquidRound(roomId)
 
   const seats: WsGameTableRosterSeat[] = seatPlayers.map((player) => {
     const uid = player.getUserInfo().id
     const prof = fallbackProfile(profileById, uid, player.getUserInfo().name)
-    const fish =
-      squidRound?.phase === 'active' &&
-      squidRound.participantUserIds.includes(uid)
-        ? Math.max(0, squidRound.fishByUserId[uid] ?? 0)
-        : undefined
+    const fish = squidFishCountForSeat(roomId, uid)
     return {
       ...prof,
       leavePending: gameRuntimeRegistry.hasQueuedLeave(roomKey, uid),
@@ -263,6 +260,7 @@ export async function buildFetchCurrentGameStatePayload(input: {
   const seats = seatPlayers.map((player) => {
     const st = player.getStatus()
     const uid = player.getUserInfo().id
+    const fish = squidFishCountForSeat(roomId, uid)
     return {
       userInfo: player.getUserInfo(),
       leavePending: gameRuntimeRegistry.hasQueuedLeave(roomKey, uid),
@@ -276,7 +274,8 @@ export async function buildFetchCurrentGameStatePayload(input: {
       action: player.getAction(),
       onlineStatus: gameRuntimeRegistry.getUserConnectionStatus(roomKey, uid),
       rankCategory: player.rankCategory,
-      rankStrength: player.rankStrength
+      rankStrength: player.rankStrength,
+      ...(fish != null ? { squidFishCount: fish } : {})
     }
   })
 

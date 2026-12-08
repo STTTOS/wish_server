@@ -7,16 +7,18 @@ import {
   resolveSoloMainPotWinnerForSquid
 } from './resolveSquidMainPotWinner'
 import {
+  awardSquidFish,
+  toSquidFishMap,
+  getRoomSquidRound,
+  markSquidRoundSettling,
+  type RoomSquidRoundState
+} from './roomSquidRuntime'
+import {
   isEligibleForSquidFishAward,
+  computeSquidBloodBattleLedger,
   shouldEndSquidBloodBattleRound,
   squidFishCountRequiresActiveShow
 } from './bloodBattle'
-import {
-  awardSquidFish,
-  getRoomSquidRound,
-  type RoomSquidRoundState,
-  markSquidRoundIdleAfterSettle
-} from './roomSquidRuntime'
 
 type HandEndedPayload = Extract<
   TexasDomainEvent,
@@ -49,7 +51,10 @@ const emptyMaps = (): SquidHandEndEffects => ({
  */
 export function applySquidEffectsAtHandEnd(params: {
   roomId: number
+  /** 本手 on-set，用于独赢/亮牌判定 */
   seatedPlayersInHand: Player[]
+  /** 轮末筹码结算用：本轮参与者中仍在房间 engine 内的玩家 */
+  settlementPlayers: Player[]
   handPayload: HandEndedPayload
   penaltyBb: number
   bigBlind: number
@@ -108,23 +113,44 @@ export function applySquidEffectsAtHandEnd(params: {
     return { ...emptyMaps(), fishAwardedUserId, squidAutoShownUserId }
   }
 
-  const endedSnapshot: RoomSquidRoundState = {
-    ...afterFish,
-    fishByUserId: { ...afterFish.fishByUserId }
+  const settling = markSquidRoundSettling(params.roomId)
+  if (!settling) {
+    return { ...emptyMaps(), fishAwardedUserId, squidAutoShownUserId }
   }
 
+  const endedSnapshot: RoomSquidRoundState = {
+    ...settling,
+    fishByUserId: { ...settling.fishByUserId }
+  }
+
+  const fishMap = toSquidFishMap(settling.fishByUserId)
+  const ideal = computeSquidBloodBattleLedger({
+    participantUserIds: settling.participantUserIds,
+    fishByUserId: fishMap,
+    penaltyBb: params.penaltyBb,
+    bigBlind: params.bigBlind
+  })
   const settlement = applySquidSettlementOnTable({
-    seatedPlayers: params.seatedPlayersInHand,
-    participantUserIds: afterFish.participantUserIds,
-    fishByUserId: afterFish.fishByUserId,
+    seatedPlayers: params.settlementPlayers,
+    participantUserIds: settling.participantUserIds,
+    fishByUserId: fishMap,
     penaltyBb: params.penaltyBb,
     bigBlind: params.bigBlind
   })
 
-  markSquidRoundIdleAfterSettle(params.roomId, endedSnapshot)
+  const resolvedSettlementIds = new Set(
+    params.settlementPlayers.map((pl) => pl.getUserInfo().id)
+  )
+  const squidSettlePaid = new Map(settlement.paidByUserId)
+  for (const [loserId, idealPaid] of ideal.paidByUserId) {
+    if (idealPaid <= 0) continue
+    if (!resolvedSettlementIds.has(loserId)) {
+      squidSettlePaid.set(loserId, idealPaid)
+    }
+  }
 
   return {
-    squidSettlePaid: settlement.paidByUserId,
+    squidSettlePaid,
     squidSettleReceived: settlement.receivedByUserId,
     roundEnded: true,
     fishAwardedUserId,

@@ -389,6 +389,13 @@ export class GameWsGateway {
     ws.broadcastGameRoom(roomKey, { type: 'squid-round-started', data })
   }
 
+  notifySquidRoundSettling(
+    roomKey: string,
+    data: WsMessage<'squid-round-settling'>['data']
+  ) {
+    ws.broadcastGameRoom(roomKey, { type: 'squid-round-settling', data })
+  }
+
   notifySquidRoundEnded(
     roomKey: string,
     data: WsMessage<'squid-round-ended'>['data']

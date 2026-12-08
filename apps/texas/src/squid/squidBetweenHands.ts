@@ -14,7 +14,8 @@ export function tryStartSquidRoundBetweenHands(params: {
   seatedOnSet: Player[]
 }): RoomSquidRoundState | null {
   if (!params.squidGameEnabled) return null
-  if (getRoomSquidRound(params.roomId)?.phase === 'active') return null
+  const phase = getRoomSquidRound(params.roomId)?.phase
+  if (phase === 'active' || phase === 'settling') return null
   const seatedIds = params.seatedOnSet.map((p) => p.getUserInfo().id)
   const { squidMinParticipants } = squidGameConfig.getSnapshot()
   if (!canStartSquidRound(true, squidMinParticipants, seatedIds)) {
@@ -28,7 +29,7 @@ export function tryStartSquidRoundBetweenHands(params: {
 
 export function isSquidRoundBlockingWatcherSeat(roomId: number): boolean {
   const round = getRoomSquidRound(roomId)
-  return round?.phase === 'active'
+  return round?.phase === 'active' || round?.phase === 'settling'
 }
 
 /**
@@ -41,6 +42,7 @@ export function shouldBlockSquidMidRoundSeat(
 ): boolean {
   if (!squidGameEnabled) return false
   const round = getRoomSquidRound(roomId)
-  if (!round || round.phase !== 'active') return false
+  if (!round || (round.phase !== 'active' && round.phase !== 'settling'))
+    return false
   return !round.participantUserIds.includes(userId)
 }
