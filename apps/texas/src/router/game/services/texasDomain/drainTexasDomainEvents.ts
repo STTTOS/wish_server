@@ -924,10 +924,6 @@ async function handleHandEnded(
       squidHandEffects?.roundEnded &&
       squidHandEffects.roundEndedSnapshot != null
     ) {
-      const afterGameEndMs = Math.max(0, squidCfg.squidRoundEndAfterGameEndMs)
-      if (afterGameEndMs > 0) {
-        await sleep(afterGameEndMs)
-      }
       const snap = squidHandEffects.roundEndedSnapshot
       const settlingNow = getRoomSquidRound(roomId)
       if (settlingNow?.phase === 'settling') {
@@ -948,14 +944,16 @@ async function handleHandEnded(
           squidNet: recv - paid
         }
       })
+      // 弹层 afterGameEnd / pacing 仅下发给客户端计时；服务端勿 sleep，
+      // 否则占着房间 drain 锁，并发 takeAction 会卡到 10s 超时弹「网络繁忙」。
       wsGateway.notifySquidRoundEnded(roomKey, {
         roomId,
         matchId: currentMatchId,
         roundIndex: snap.roundIndex,
+        afterGameEndMs: squidCfg.squidRoundEndAfterGameEndMs,
         pacingMs: squidCfg.squidRoundEndPacingMs,
         rows
       })
-      await sleep(squidCfg.squidRoundEndPacingMs)
       markSquidRoundIdleAfterSettle(roomId, snap)
     }
 

@@ -41,7 +41,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundStartPacingMs',
     label: '鱿鱼轮开启弹层时长（ms）',
     description:
-      'squid-round-started 载荷 pacingMs + 服务端发牌前等待；无 squid-round-started 则不占用。默认 7000（7s）。插入点为分角色之后、发底牌之前。',
+      '下发给客户端的开局弹层展示时长（默认 7000）；仅客户端计时，服务端不再 sleep 占房间锁。插入点为分角色之后、发底牌之前。',
     min: 0,
     max: 120_000
   },
@@ -49,7 +49,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundEndAfterGameEndMs',
     label: 'game-end 后至鱿鱼轮结弹层（ms）',
     description:
-      '仅在本手触发鱿鱼轮结时：game-end（摊牌结算）与 squid-round-settling/ended 之间的缓冲，便于看清底牌与最大牌型。默认 4000（4s）；0 为紧接弹出。',
+      'game-end 后客户端再延迟多久展示鱿鱼结算弹层（默认 4000）；由 WS afterGameEndMs 下发，服务端不阻塞 drain。',
     min: 0,
     max: 120_000
   },
@@ -57,7 +57,7 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundEndPacingMs',
     label: '鱿鱼轮结算弹层时长（ms）',
     description:
-      'squid-round-ended 中央总结弹层展示时长（载荷 pacingMs）；默认 8000（8s）。弹层后再进入局间倒计时或下一手。',
+      '结算弹层展示时长（载荷 pacingMs，默认 8000）；仅客户端计时，服务端不再 sleep 占房间锁。',
     min: 0,
     max: 120_000
   }

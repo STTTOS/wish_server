@@ -466,6 +466,8 @@ export type WsSquidRoundEndedData = {
   roomId: number
   matchId: number
   roundIndex: number
+  /** game-end 后延迟再展示结算弹层（客户端 sleep；服务端不再阻塞 drain） */
+  afterGameEndMs?: number
   pacingMs: number
   rows: Array<{
     userId: number

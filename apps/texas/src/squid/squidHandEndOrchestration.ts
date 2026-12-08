@@ -2,7 +2,6 @@ import type { Player } from 'texas-poker-core'
 import type { TexasDomainEvent } from 'texas-poker-core'
 
 import { applySquidSettlementOnTable } from './applySquidSettlementOnTable'
-import { addOffTableSquidToReportingMaps } from './squidSettlementReporting'
 import {
   winnerShowedAtShowdownForSquid,
   resolveSoloMainPotWinnerForSquid
@@ -144,23 +143,11 @@ export function applySquidEffectsAtHandEnd(params: {
     bigBlind: params.bigBlind
   })
 
-  const resolvedSettlementIds = new Set(
-    params.settlementPlayers.map((pl) => pl.getUserInfo().id)
-  )
+  // 桌上实付（余额裁剪）；弹层 / 战绩报表用理想账本，避免无鱼方破产时全员显示 0
   const squidChipSettlePaid = new Map(settlement.paidByUserId)
   const squidChipSettleReceived = new Map(settlement.receivedByUserId)
-  const squidSettlePaid = new Map(settlement.paidByUserId)
-  const squidSettleReceived = new Map(settlement.receivedByUserId)
-  addOffTableSquidToReportingMaps({
-    participantUserIds: settling.participantUserIds,
-    fishByUserId: fishMap,
-    penaltyBb: params.penaltyBb,
-    bigBlind: params.bigBlind,
-    resolvedPlayerUserIds: resolvedSettlementIds,
-    idealPaidByUserId: ideal.paidByUserId,
-    squidSettlePaid,
-    squidSettleReceived
-  })
+  const squidSettlePaid = new Map(ideal.paidByUserId)
+  const squidSettleReceived = new Map(ideal.receivedByUserId)
 
   return {
     squidSettlePaid,

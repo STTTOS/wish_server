@@ -52,11 +52,7 @@ export async function notifySquidRoundStartIfEligible(params: {
     pacingMs: squidCfg.squidRoundStartPacingMs,
     penaltyBb: squidCfg.squidPenaltyBb
   })
-
-  const startPacingMs = Math.max(0, squidCfg.squidRoundStartPacingMs)
-  if (startPacingMs > 0) {
-    await sleep(startPacingMs)
-  }
+  // 开局弹层时长只交给客户端 pacingMs；服务端勿 sleep，避免占 drain 锁拖死 takeAction。
 
   await params.wsGateway.notifyGameTableRosterFromRuntime(
     params.roomKey,
