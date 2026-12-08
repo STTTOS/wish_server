@@ -30,7 +30,6 @@ import { scoreDisciplineForHandSafe } from '../../../../discipline/scoreProjecte
 import { maybeStartNextHandCountdown } from '../../../../gameRuntime/nextHandCountdown'
 import { resolveHonorRankCategories } from '../../../../styleStats/honorRankCategories'
 import { applySquidEffectsAtHandEnd } from '../../../../squid/squidHandEndOrchestration'
-import { notifySquidRoundStartIfEligible } from '../../../../squid/notifySquidRoundStart'
 import { applyStyleStatsForHandSafe } from '../../../../styleStats/applyStyleStatsForHand'
 import { resolveSquidSettlementPlayers } from '../../../../squid/resolveSquidSettlementPlayers'
 import {
@@ -965,7 +964,7 @@ async function handleHandEnded(
       }
     }
 
-    // 新一轮鱿鱼与首局相同：等下一手 HandStarted 再开轮弹层，避免结算窗刚关就立刻「已开启」。
+    // 新一轮鱿鱼：下一手在分角色后、发牌前开轮（与首局相同），避免轮结弹窗刚关就立刻「已开启」。
 
     const rosterDirty =
       removedFromRingUserIds.length > 0 ||
@@ -1090,20 +1089,6 @@ async function processTexasDomainEvent(
         data: { matchId, stage: 'pre_flop' }
       })
       wsGateway.notifyGameStart(roomKey, { matchId })
-      if (roomInfo.squidGameEnabled) {
-        const seatedNow = texas.room.getPlayersBySeatStatus('on-set')
-        const started = await notifySquidRoundStartIfEligible({
-          roomId,
-          roomKey,
-          matchId,
-          squidGameEnabled: true,
-          seatedOnSet: seatedNow,
-          wsGateway
-        })
-        if (started) {
-          await wsGateway.notifyGameTableRosterFromRuntime(roomKey, roomId)
-        }
-      }
       return
     }
     case 'BlindsPosted': {

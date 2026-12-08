@@ -10,8 +10,8 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * 满足人数且当前无 active 轮时开轮，并广播 `squid-round-started` + pacing。
- * 插入点：仅在 `HandStarted`（与首局一致）；轮结后不在 `HandEnded` 立刻开新轮。
+ * 满足人数且当前无 active/settling 轮时开轮，并广播 `squid-round-started` + pacing。
+ * 插入点：**分角色之后、发底牌之前**（首局与局间下一手一致）；轮结后不在 `HandEnded` 立刻开新轮。
  */
 export async function notifySquidRoundStartIfEligible(params: {
   roomId: number
@@ -39,5 +39,9 @@ export async function notifySquidRoundStartIfEligible(params: {
     penaltyBb: squidCfg.squidPenaltyBb
   })
   await sleep(squidCfg.squidRoundStartPacingMs)
+  await params.wsGateway.notifyGameTableRosterFromRuntime(
+    params.roomKey,
+    params.roomId
+  )
   return started
 }

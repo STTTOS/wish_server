@@ -15,6 +15,7 @@ import {
   validateStartGameRequest,
   markRoomEnteringAndNotify
 } from './validator'
+import { notifySquidRoundStartIfEligible } from '../../../squid/notifySquidRoundStart'
 import { handleFatalTexasEngineError } from './texasDomain/handleFatalTexasEngineError'
 import {
   createTexasAndSeatPlayers,
@@ -453,6 +454,16 @@ export class StartGameUseCase {
       await transitionRoomGameStatus(roomId, 'starting_hand')
 
       await drainTexasDomainEvents(roleEvents)
+      if (runtimeRoomInfo.squidGameEnabled) {
+        await notifySquidRoundStartIfEligible({
+          roomId,
+          roomKey,
+          matchId: runtime.currentMatchId,
+          squidGameEnabled: true,
+          seatedOnSet: texas.room.getPlayersBySeatStatus('on-set'),
+          wsGateway: this.wsGateway
+        })
+      }
       // 角色分配完成后, 等待2秒再发牌
       await this.#delay(gameRuntimeConfig.getNextHandDealAfterEndMs())
       const dealEvents = dealCardsWithOptionalDevForce27o({

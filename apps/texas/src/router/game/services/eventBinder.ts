@@ -12,6 +12,7 @@ import { applyTopUpPlansAtHandLock } from './chipTopUpUseCase'
 import { buildTexasEventContext } from './texasDomain/texasEventContext'
 import { dealCardsWithOptionalDevForce27o } from './devForceSevenTwoOffsuit'
 import { drainAndInterpretTexas } from './texasDomain/drainTexasDomainEvents'
+import { notifySquidRoundStartIfEligible } from '../../../squid/notifySquidRoundStart'
 import { handleFatalTexasEngineError } from './texasDomain/handleFatalTexasEngineError'
 import {
   registerNextHandHooks,
@@ -117,6 +118,17 @@ export function bindTexasLifecycleEvents(params: BindTexasLifecycleParams): {
         // 根据新加入/离开的玩家 重排位置, 并将位置信息推送给客户端
         const roleEvents = texas.setPlayerRoles('rearrange')
         await drainTexasDomainEvents(roleEvents)
+        if (roomInfo.squidGameEnabled) {
+          const matchId = runtimeRegistry.getCurrentMatchId(roomKey) ?? null
+          await notifySquidRoundStartIfEligible({
+            roomId,
+            roomKey,
+            matchId,
+            squidGameEnabled: true,
+            seatedOnSet: texas.room.getPlayersBySeatStatus('on-set'),
+            wsGateway
+          })
+        }
       } catch (e: unknown) {
         if (e instanceof TexasError && isFatalTexasErrorCode(e.code)) {
           await handleFatalTexasEngineError({
