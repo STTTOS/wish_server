@@ -143,7 +143,7 @@ export function applySquidEffectsAtHandEnd(params: {
     bigBlind: params.bigBlind
   })
 
-  // 桌上实付（余额裁剪）；弹层 / 战绩报表用理想账本，避免无鱼方破产时全员显示 0
+  // 桌上不搬筹码；弹层 / 战绩 / 总输赢用理想罚金账本
   const squidChipSettlePaid = new Map(settlement.paidByUserId)
   const squidChipSettleReceived = new Map(settlement.receivedByUserId)
   const squidSettlePaid = new Map(ideal.paidByUserId)
