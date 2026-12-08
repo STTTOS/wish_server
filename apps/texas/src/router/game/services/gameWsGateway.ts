@@ -381,4 +381,25 @@ export class GameWsGateway {
     }
     ws.broadcastGameRoom(roomKey, msg)
   }
+
+  notifySquidRoundStarted(
+    roomKey: string,
+    data: WsMessage<'squid-round-started'>['data']
+  ) {
+    ws.broadcastGameRoom(roomKey, { type: 'squid-round-started', data })
+  }
+
+  notifySquidRoundEnded(
+    roomKey: string,
+    data: WsMessage<'squid-round-ended'>['data']
+  ) {
+    ws.broadcastGameRoom(roomKey, { type: 'squid-round-ended', data })
+  }
+
+  notifySquidFishAwarded(
+    roomKey: string,
+    data: WsMessage<'squid-fish-awarded'>['data']
+  ) {
+    ws.broadcastGameRoom(roomKey, { type: 'squid-fish-awarded', data })
+  }
 }

@@ -228,6 +228,7 @@ export class RoomCreateFacade {
         lowestBetAmount,
         tableType,
         sevenTwoBonusEnabled,
+        squidGameEnabled,
         createdAt: dayjs(createdAt).format(timeFormat),
         memberCount: 1,
         playSession: roomPlaySessionFromGameStatus('waiting')

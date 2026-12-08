@@ -22,6 +22,7 @@ export type MatchRoomsListItem = {
   isPrivate: boolean
   tableType: RoomTableType
   sevenTwoBonusEnabled: boolean
+  squidGameEnabled: boolean
   lastMatchAt: string
   matchCount: number
   playerCount: number
@@ -56,6 +57,7 @@ type RoomAgg = {
     isPrivate: boolean
     tableType: RoomTableType
     sevenTwoBonusEnabled: boolean
+    squidGameEnabled: boolean
   }
 }
 
@@ -136,7 +138,8 @@ export async function fetchMatchRoomsList(
                 thinkingTime: true,
                 isPrivate: true,
                 tableType: true,
-                sevenTwoBonusEnabled: true
+                sevenTwoBonusEnabled: true,
+                squidGameEnabled: true
               }
             }
           }
@@ -235,6 +238,7 @@ export async function fetchMatchRoomsList(
         isPrivate: stat.room.isPrivate,
         tableType: stat.room.tableType,
         sevenTwoBonusEnabled: stat.room.sevenTwoBonusEnabled,
+        squidGameEnabled: stat.room.squidGameEnabled,
         lastMatchAt: dayjs(stat.lastMatchAt).format(timeFormat),
         matchCount,
         playerCount: players.length,

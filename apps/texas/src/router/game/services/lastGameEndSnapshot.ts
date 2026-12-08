@@ -169,6 +169,8 @@ export async function buildLastGameEndForViewer(input: {
       wager: record.wager,
       sevenTwoBonusPaid: record.sevenTwoBonusPaid,
       sevenTwoBonusReceived: record.sevenTwoBonusReceived,
+      squidSettlePaid: record.squidSettlePaid,
+      squidSettleReceived: record.squidSettleReceived,
       isAllIn: record.isAllIn,
       isFold: record.isFold,
       canVoluntaryShowHand:

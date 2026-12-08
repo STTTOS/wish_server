@@ -18,7 +18,9 @@ import { gameRuntimeRegistry } from '../runtimeRegistry'
 import { withRoomEventDrainLock } from './roomEventDrainLock'
 import { getTexasEventContextForRoom } from './texasEventContext'
 import { appendMatchDomainEventTape } from './matchDomainEventTape'
+import { squidGameConfig } from '../../../../utils/squidGameConfig'
 import { CUSTOM_27O_REWARD_TIERS } from '../../../../constants/game'
+import { getRoomSquidRound } from '../../../../squid/roomSquidRuntime'
 import { gameRuntimeConfig } from '../../../../utils/gameRuntimeConfig'
 import { fetchMatchOverviewForRoom } from '../matchOverviewAggregation'
 import { handleFatalTexasEngineError } from './handleFatalTexasEngineError'
@@ -27,6 +29,7 @@ import { projectDisciplineForHandSafe } from '../../../../discipline/projectFrom
 import { scoreDisciplineForHandSafe } from '../../../../discipline/scoreProjectedHand'
 import { maybeStartNextHandCountdown } from '../../../../gameRuntime/nextHandCountdown'
 import { resolveHonorRankCategories } from '../../../../styleStats/honorRankCategories'
+import { applySquidEffectsAtHandEnd } from '../../../../squid/squidHandEndOrchestration'
 import { applyStyleStatsForHandSafe } from '../../../../styleStats/applyStyleStatsForHand'
 import {
   clearPlayerTurnTimeout,
@@ -36,6 +39,10 @@ import {
   cancelNextHandCountdown,
   unregisterNextHandHooks
 } from '../../../../gameRuntime/nextHandCountdown'
+import {
+  tryStartSquidRoundBetweenHands,
+  isSquidRoundBlockingWatcherSeat
+} from '../../../../squid/squidBetweenHands'
 import prisma, {
   match,
   betRecord,
@@ -483,6 +490,7 @@ async function handleHandEnded(
       where: { id: roomId },
       select: {
         sevenTwoBonusEnabled: true,
+        squidGameEnabled: true,
         initialChips: true,
         lowestBetAmount: true
       }
@@ -505,6 +513,19 @@ async function handleHandEnded(
         outcome: p.outcome
       })
     }
+
+    const squidEnabled = roomRule?.squidGameEnabled === true
+    const squidCfg = squidGameConfig.getSnapshot()
+    const squidHandEffects = squidEnabled
+      ? applySquidEffectsAtHandEnd({
+          roomId,
+          seatedPlayersInHand: seated,
+          handPayload: p,
+          penaltyBb: squidCfg.squidPenaltyBb,
+          bigBlind: roomRule?.lowestBetAmount ?? 1
+        })
+      : null
+
     const sevenTwoAutoShownUserIds = new Set<number>(
       Array.from(sevenTwoBonusByUserId.receivedByUserId.keys())
     )
@@ -597,6 +618,14 @@ async function handleHandEnded(
             sevenTwoBonusByUserId.paidByUserId.get(userId) ?? 0,
           sevenTwoBonusReceived:
             sevenTwoBonusByUserId.receivedByUserId.get(userId) ?? 0,
+          ...(squidEnabled
+            ? {
+                squidSettlePaid:
+                  squidHandEffects?.squidSettlePaid.get(userId) ?? 0,
+                squidSettleReceived:
+                  squidHandEffects?.squidSettleReceived.get(userId) ?? 0
+              }
+            : {}),
           isAllIn: pl.getStatus() === 'allIn',
           isFold,
           canVoluntaryShowHand:
@@ -677,6 +706,9 @@ async function handleHandEnded(
             sevenTwoBonusByUserId.paidByUserId.get(userId) ?? 0,
           sevenTwoBonusReceived:
             sevenTwoBonusByUserId.receivedByUserId.get(userId) ?? 0,
+          squidSettlePaid: squidHandEffects?.squidSettlePaid.get(userId) ?? 0,
+          squidSettleReceived:
+            squidHandEffects?.squidSettleReceived.get(userId) ?? 0,
           voluntaryShowHandAt: sevenTwoAutoShownUserIds.has(userId)
             ? gameEndAt
             : null
@@ -800,6 +832,46 @@ async function handleHandEnded(
         })
       }
     }
+
+    if (squidHandEffects?.fishAwardedUserId != null) {
+      const awardedId = squidHandEffects.fishAwardedUserId
+      const afterAward = getRoomSquidRound(roomId)
+      const fishCount = afterAward?.fishByUserId[awardedId] ?? 0
+      wsGateway.notifySquidFishAwarded(roomKey, {
+        roomId,
+        matchId: currentMatchId,
+        userId: awardedId,
+        fishCount,
+        inventoryRemaining: afterAward?.inventoryRemaining ?? 0
+      })
+    }
+
+    if (
+      squidHandEffects?.roundEnded &&
+      squidHandEffects.roundEndedSnapshot != null
+    ) {
+      const snap = squidHandEffects.roundEndedSnapshot
+      const rows = snap.participantUserIds.map((uid) => {
+        const paid = squidHandEffects.squidSettlePaid.get(uid) ?? 0
+        const recv = squidHandEffects.squidSettleReceived.get(uid) ?? 0
+        return {
+          userId: uid,
+          fishCount: Math.max(0, snap.fishByUserId[uid] ?? 0),
+          squidSettlePaid: paid,
+          squidSettleReceived: recv,
+          squidNet: recv - paid
+        }
+      })
+      wsGateway.notifySquidRoundEnded(roomKey, {
+        roomId,
+        matchId: currentMatchId,
+        roundIndex: snap.roundIndex,
+        pacingMs: squidCfg.squidRoundEndPacingMs,
+        rows
+      })
+      await sleep(squidCfg.squidRoundEndPacingMs)
+    }
+
     texas.unlockSeats()
     // 游戏结束后, 轮换庄家位置
     // 在其他玩家加入时, 有新的BB anchor
@@ -822,14 +894,38 @@ async function handleHandEnded(
     const offlineGrace = await settleOfflineSeatGrace(ctx)
     if (offlineGrace.roomClosed) return
     const newlySeatedUserIds: number[] = []
-    for (const watcher of texas.room.getPlayersBySeatStatus('hang')) {
-      try {
-        texas.room.seat(watcher)
-        const uid = watcher.getUserInfo().id
-        newlySeatedUserIds.push(uid)
-        gameRuntimeRegistry.enqueuePendingPostBigBlind(roomKey, uid)
-      } catch {
-        // ignore: player may be removed concurrently
+    const blockWatcherAutoSeat = isSquidRoundBlockingWatcherSeat(roomId)
+    if (!blockWatcherAutoSeat) {
+      for (const watcher of texas.room.getPlayersBySeatStatus('hang')) {
+        try {
+          texas.room.seat(watcher)
+          const uid = watcher.getUserInfo().id
+          newlySeatedUserIds.push(uid)
+          gameRuntimeRegistry.enqueuePendingPostBigBlind(roomKey, uid)
+        } catch {
+          // ignore: player may be removed concurrently
+        }
+      }
+    }
+
+    if (squidEnabled) {
+      const seatedNow = texas.room.getPlayersBySeatStatus('on-set')
+      const started = tryStartSquidRoundBetweenHands({
+        roomId,
+        squidGameEnabled: true,
+        seatedOnSet: seatedNow
+      })
+      if (started) {
+        wsGateway.notifySquidRoundStarted(roomKey, {
+          roomId,
+          matchId: currentMatchId,
+          roundIndex: started.roundIndex,
+          totalInventory: started.totalInventory,
+          participantUserIds: [...started.participantUserIds],
+          pacingMs: squidCfg.squidRoundStartPacingMs
+        })
+        await wsGateway.notifyGameTableRosterFromRuntime(roomKey, roomId)
+        await sleep(squidCfg.squidRoundStartPacingMs)
       }
     }
 

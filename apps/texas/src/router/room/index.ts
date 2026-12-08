@@ -279,7 +279,8 @@ router.post(roomApiClient('/detail'), async (ctx) => {
     gameStatus,
     initialChips,
     tableType,
-    sevenTwoBonusEnabled
+    sevenTwoBonusEnabled,
+    squidGameEnabled
   } = roomInfo
 
   response.success(ctx, {
@@ -296,7 +297,8 @@ router.post(roomApiClient('/detail'), async (ctx) => {
     initialChips,
     lowestBetAmount,
     tableType,
-    sevenTwoBonusEnabled
+    sevenTwoBonusEnabled,
+    squidGameEnabled
   })
 })
 

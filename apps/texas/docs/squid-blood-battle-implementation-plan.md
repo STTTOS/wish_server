@@ -13,9 +13,9 @@
 | 批次  | 范围                                                                                                         | 状态 |
 | ----- | ------------------------------------------------------------------------------------------------------------ | ---- |
 | **1** | core 纯函数；server schema/建房/`/game/config`/squidGameConfig/运行时 Web 配置；内存 `roomSquidRuntime` 骨架 | ✅   |
-| **2** | `drainTexasDomainEvents` 发鱼/终局；`squidSettle*` 入账（仿 27o 余额裁剪）；`PlayerMatchRecord`              | 待做 |
-| **3** | `texas-ws-contract`：`squid` 状态、轮开/轮结事件、`settleList` 字段；hydrate                                 | 待做 |
-| **4** | RN：建房开关+规则 Tooltip；中央 Modal+pacing；座位鱼 Icon；观战门闩；结算列「鱿鱼输赢」                      | 待做 |
+| **2** | `drainTexasDomainEvents` 发鱼/终局；`squidSettle*` 入账（仿 27o 余额裁剪）；`PlayerMatchRecord`              | ✅   |
+| **3** | `texas-ws-contract`：`squid` 状态、轮开/轮结事件、`settleList` 字段；hydrate                                 | ✅   |
+| **4** | RN：建房开关+规则 Tooltip；中央 Modal+pacing；座位鱼 Icon；观战门闩；结算列「鱿鱼输赢」                      | ✅   |
 | **5** | RN/Web 战绩 subtitle/Icon；texas-web 运维字段（已完成配置项）                                                | 部分 |
 
 ## Pacing 建议（可调）

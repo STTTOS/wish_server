@@ -336,6 +336,7 @@ router.post(matchApi('/list'), async (ctx) => {
         initialChips,
         tableType: match.room.tableType,
         sevenTwoBonusEnabled: match.room.sevenTwoBonusEnabled,
+        squidGameEnabled: match.room.squidGameEnabled,
         memberCount: _count.playerMatchRecords,
         replaySupported: viewingSelf && _count.domainEvents > 0,
         startedAt: startedAt ? dayjs(startedAt).format(timeFormat) : null,
@@ -595,6 +596,8 @@ router.post(matchApi('/detail'), async (ctx) => {
           totalBetAmount: true,
           sevenTwoBonusPaid: true,
           sevenTwoBonusReceived: true,
+          squidSettlePaid: true,
+          squidSettleReceived: true,
           voluntaryShowHandAt: true
         }
       },
@@ -804,6 +807,8 @@ router.post(matchApi('/replayTape'), async (ctx) => {
       wager: record.wager,
       sevenTwoBonusPaid: record.sevenTwoBonusPaid,
       sevenTwoBonusReceived: record.sevenTwoBonusReceived,
+      squidSettlePaid: record.squidSettlePaid,
+      squidSettleReceived: record.squidSettleReceived,
       isAllIn: record.isAllIn,
       isFold: record.isFold,
       voluntarilyShownHand,
@@ -830,6 +835,7 @@ router.post(matchApi('/replayTape'), async (ctx) => {
       thinkingTime: matchInfo.room.thinkingTime,
       tableType: matchInfo.room.tableType,
       sevenTwoBonusEnabled: matchInfo.room.sevenTwoBonusEnabled,
+      squidGameEnabled: matchInfo.room.squidGameEnabled,
       selfUserId: userId,
       startedAt: matchInfo.startedAt
         ? dayjs(matchInfo.startedAt).format(timeFormat)

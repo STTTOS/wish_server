@@ -172,6 +172,8 @@ export type WsMatchOverviewWagerItem = {
   avgBetAmount: number
   chipTopUpCount: number
   chipTopUpAmount: number
+  /** 本房鱿鱼轮结累计：收到 − 付出；无鱿鱼局时为 0 */
+  totalSquidNet?: number
 }
 
 export type WsMatchOverviewBillItem = {
@@ -236,6 +238,9 @@ export type WsGameEndSettleItem = {
   runWagers?: WsGameEndRunWagers
   sevenTwoBonusPaid: number
   sevenTwoBonusReceived: number
+  /** 血战鱿鱼轮结分摊（仅鱿鱼房；未开启鱿鱼的局省略） */
+  squidSettlePaid?: number
+  squidSettleReceived?: number
   isAllIn: boolean
   isFold: boolean
   canVoluntaryShowHand: boolean
@@ -408,6 +413,8 @@ export type WsPlayersPostedBigBlindData = {
 export type WsGameTableRosterSeat = WsPlayerProfileItem & {
   leavePending?: boolean
   onlineStatus?: WsOnlineStatus
+  /** 血战鱿鱼：当前轮持鱼条数（仅活跃轮内参与者） */
+  squidFishCount?: number
 }
 
 /** 观战行：仅 profile + 连接态，不含 `leavePending` 语义。 */
@@ -433,6 +440,46 @@ export type WsPlayerHandVoluntarilyShownData = {
   userId: number
   handPokes: Poke[]
   rankCategory: RankCategory | null
+}
+
+export type WsSquidRoundSnapshot = {
+  phase: 'idle' | 'active' | 'settling'
+  roundIndex: number
+  totalInventory: number
+  inventoryRemaining: number
+  participantUserIds: number[]
+  fishByUserId: Record<number, number>
+}
+
+export type WsSquidRoundStartedData = {
+  roomId: number
+  matchId: number
+  roundIndex: number
+  totalInventory: number
+  participantUserIds: number[]
+  pacingMs: number
+}
+
+export type WsSquidRoundEndedData = {
+  roomId: number
+  matchId: number
+  roundIndex: number
+  pacingMs: number
+  rows: Array<{
+    userId: number
+    fishCount: number
+    squidSettlePaid: number
+    squidSettleReceived: number
+    squidNet: number
+  }>
+}
+
+export type WsSquidFishAwardedData = {
+  roomId: number
+  matchId: number
+  userId: number
+  fishCount: number
+  inventoryRemaining: number
 }
 
 export type WsGameRoomReplayItem = {
@@ -481,6 +528,9 @@ export type WsEventDataMap = {
   'players-posted-big-blind': WsPlayersPostedBigBlindData
   'game-table-roster': WsGameTableRosterData
   'player-hand-voluntarily-shown': WsPlayerHandVoluntarilyShownData
+  'squid-round-started': WsSquidRoundStartedData
+  'squid-round-ended': WsSquidRoundEndedData
+  'squid-fish-awarded': WsSquidFishAwardedData
   'game-room-replay': WsGameRoomReplayData
 }
 
@@ -577,6 +627,7 @@ export type WsRoomListRoomCreatedData = {
   lowestBetAmount: number
   tableType: 'quick' | 'standard' | 'deep' | 'custom'
   sevenTwoBonusEnabled: boolean
+  squidGameEnabled?: boolean
   createdAt: string
   memberCount: number
   playSession: WsRoomListPlaySession

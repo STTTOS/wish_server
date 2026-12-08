@@ -12,6 +12,8 @@ type UserAgg = {
   matchCount: number
   chipTopUpCount: number
   chipTopUpAmount: number
+  squidReceivedSum: number
+  squidPaidSum: number
 }
 
 /**
@@ -30,7 +32,12 @@ export async function fetchMatchOverviewForRoom(
     prisma.playerMatchRecord.groupBy({
       by: ['userId'],
       where: { match: { roomId } },
-      _sum: { wager: true, totalBetAmount: true },
+      _sum: {
+        wager: true,
+        totalBetAmount: true,
+        squidSettlePaid: true,
+        squidSettleReceived: true
+      },
       _count: { _all: true }
     }),
     prisma.roomChipTopUp.groupBy({
@@ -59,7 +66,9 @@ export async function fetchMatchOverviewForRoom(
       totalBetSum,
       matchCount: row._count._all,
       chipTopUpCount: 0,
-      chipTopUpAmount: 0
+      chipTopUpAmount: 0,
+      squidPaidSum: Number(row._sum.squidSettlePaid ?? 0),
+      squidReceivedSum: Number(row._sum.squidSettleReceived ?? 0)
     })
   }
 
@@ -69,7 +78,9 @@ export async function fetchMatchOverviewForRoom(
       totalBetSum: 0,
       matchCount: 0,
       chipTopUpCount: 0,
-      chipTopUpAmount: 0
+      chipTopUpAmount: 0,
+      squidPaidSum: 0,
+      squidReceivedSum: 0
     }
     prev.chipTopUpCount = row._count._all
     prev.chipTopUpAmount = row._sum.amount ?? 0
@@ -105,13 +116,15 @@ export async function fetchMatchOverviewForRoom(
       const extra = byUser.get(n.userId)!
       const avgBetAmount =
         extra.matchCount > 0 ? extra.totalBetSum / extra.matchCount : 0
+      const squidNet = extra.squidReceivedSum - extra.squidPaidSum
       return {
         userId: n.userId,
         totalWager: n.net,
         matchCount: extra.matchCount,
         avgBetAmount,
         chipTopUpCount: extra.chipTopUpCount,
-        chipTopUpAmount: extra.chipTopUpAmount
+        chipTopUpAmount: extra.chipTopUpAmount,
+        ...(squidNet !== 0 ? { totalSquidNet: squidNet } : { totalSquidNet: 0 })
       }
     })
     .sort((a, b) => {

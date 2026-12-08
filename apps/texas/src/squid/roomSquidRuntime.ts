@@ -67,3 +67,19 @@ export function toSquidFishMap(
 ): SquidFishMap {
   return fishByUserId
 }
+
+export function awardSquidFish(roomId: number, userId: number): boolean {
+  const state = roundsByRoomId.get(roomId)
+  if (!state || state.phase !== 'active') return false
+  if (!state.participantUserIds.includes(userId)) return false
+  if (state.inventoryRemaining <= 0) return false
+  state.fishByUserId[userId] = (state.fishByUserId[userId] ?? 0) + 1
+  state.inventoryRemaining -= 1
+  return true
+}
+
+export function buildSquidRoundSnapshot(
+  roomId: number
+): RoomSquidRoundState | null {
+  return getRoomSquidRound(roomId)
+}

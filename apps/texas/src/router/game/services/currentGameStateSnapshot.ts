@@ -1,3 +1,4 @@
+import type { WsSquidRoundSnapshot } from '@wishufree/texas-ws-contract'
 import type { Texas, Stage, Player, HandLifecycle } from 'texas-poker-core'
 import type {
   WsGameEndData,
@@ -14,6 +15,7 @@ import prisma from '../../../models'
 import { gameRuntimeRegistry } from './runtimeRegistry'
 import { getCurrentMatchIdWithFallback } from './currentMatch'
 import { buildLastGameEndForViewer } from './lastGameEndSnapshot'
+import { getRoomSquidRound } from '../../../squid/roomSquidRuntime'
 import { gameRuntimeConfig } from '../../../utils/gameRuntimeConfig'
 import { getNextHandCountdownSnapshot } from '../../../gameRuntime/nextHandCountdown'
 import { getScheduledPlayerTurnDeadline } from './texasDomain/playerTurnTimeoutScheduler'
@@ -94,6 +96,7 @@ export type FetchCurrentGameStatePayload = {
   } | null
   /** 二次跑马进行中：已完成各跑结果，供客户端 hydrate 左侧面板 */
   runoutProgress: WsRunoutProgressData | null
+  squidRound: WsSquidRoundSnapshot | null
 }
 
 async function loadUserProfilesByIds(userIds: number[]): Promise<
@@ -204,14 +207,21 @@ export async function buildGameTableRosterData(input: {
   for (const p of seatPlayers) ids.push(p.getUserInfo().id)
   for (const p of hangPlayers) ids.push(p.getUserInfo().id)
   const profileById = await loadUserProfilesByIds(ids)
+  const squidRound = getRoomSquidRound(roomId)
 
   const seats: WsGameTableRosterSeat[] = seatPlayers.map((player) => {
     const uid = player.getUserInfo().id
     const prof = fallbackProfile(profileById, uid, player.getUserInfo().name)
+    const fish =
+      squidRound?.phase === 'active' &&
+      squidRound.participantUserIds.includes(uid)
+        ? Math.max(0, squidRound.fishByUserId[uid] ?? 0)
+        : undefined
     return {
       ...prof,
       leavePending: gameRuntimeRegistry.hasQueuedLeave(roomKey, uid),
-      onlineStatus: gameRuntimeRegistry.getUserConnectionStatus(roomKey, uid)
+      onlineStatus: gameRuntimeRegistry.getUserConnectionStatus(roomKey, uid),
+      ...(fish != null ? { squidFishCount: fish } : {})
     }
   })
 
@@ -370,6 +380,18 @@ export async function buildFetchCurrentGameStatePayload(input: {
     }
   }
 
+  const squidRuntime = getRoomSquidRound(roomId)
+  const squidRound: WsSquidRoundSnapshot | null = squidRuntime
+    ? {
+        phase: squidRuntime.phase,
+        roundIndex: squidRuntime.roundIndex,
+        totalInventory: squidRuntime.totalInventory,
+        inventoryRemaining: squidRuntime.inventoryRemaining,
+        participantUserIds: [...squidRuntime.participantUserIds],
+        fishByUserId: { ...squidRuntime.fishByUserId }
+      }
+    : null
+
   return {
     roomGameStatus,
     seats,
@@ -395,6 +417,7 @@ export async function buildFetchCurrentGameStatePayload(input: {
     lastGameEnd,
     runoutHandsRevealed,
     runoutConsentOffer,
-    runoutProgress
+    runoutProgress,
+    squidRound
   }
 }
