@@ -3,6 +3,23 @@ import type { SquidFishMap } from './bloodBattle'
 import { squidReceivableFromOneLoser } from './bloodBattle'
 
 /** 轮结报表：桌上无法扣款的参与者（观战 hang / 已离环）仍按账本记应付，并把对应金额记入持鱼者收益。 */
+/** 报表用 wager 需补入账本与桌上实收之差（避免与 pl.wager 里已含的筹码重复累计）。 */
+export function squidReportingWagerGap(params: {
+  userId: number
+  reportingPaid: ReadonlyMap<number, number>
+  reportingReceived: ReadonlyMap<number, number>
+  chipPaid: ReadonlyMap<number, number>
+  chipReceived: ReadonlyMap<number, number>
+}): number {
+  const reporting =
+    (params.reportingReceived.get(params.userId) ?? 0) -
+    (params.reportingPaid.get(params.userId) ?? 0)
+  const chip =
+    (params.chipReceived.get(params.userId) ?? 0) -
+    (params.chipPaid.get(params.userId) ?? 0)
+  return reporting - chip
+}
+
 export function addOffTableSquidToReportingMaps(params: {
   participantUserIds: readonly number[]
   fishByUserId: SquidFishMap

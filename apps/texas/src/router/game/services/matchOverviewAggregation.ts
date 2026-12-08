@@ -20,9 +20,9 @@ type UserAgg = {
  * 房间内对局总览：含曾参与本房任意一手或有过局间补码的用户（含已退房间成员）。
  *
  * `wagerList.totalWager`：本房 `PlayerMatchRecord.wager` 按人累加（零和），再取整归零；
- * 不用「余额 − 补码 − initialChips」——玩家离桌再进会多次带入，与单段起始筹码对不齐。
- * `wagerList` 按 `totalWager` 降序（净赢在上、净输在下）；同额按 `userId` 升序稳定排序。
- * `billList` 由该净额清账。补码字段仅作展示，客户端可自行算「相对钱包」等衍生指标。
+ * 轮结手会把完整鱿鱼账本（含观战等未在桌上实收的差额）补进 `wager`，故总输赢已含鱿鱼，可据此清账。
+ * `totalSquidNet` 仅作鱿鱼维度拆分展示，勿与 `totalWager` 相加。
+ * `billList` 由 `totalWager` 净额生成。补码字段仅作展示。
  */
 export async function fetchMatchOverviewForRoom(
   roomId: number

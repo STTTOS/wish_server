@@ -24,6 +24,7 @@ import { gameRuntimeConfig } from '../../../../utils/gameRuntimeConfig'
 import { fetchMatchOverviewForRoom } from '../matchOverviewAggregation'
 import { handleFatalTexasEngineError } from './handleFatalTexasEngineError'
 import { ensureAchievementMailsByRank } from '../../../../services/mailReward'
+import { squidReportingWagerGap } from '../../../../squid/squidSettlementReporting'
 import { projectDisciplineForHandSafe } from '../../../../discipline/projectFromHand'
 import { isSquidRoundBlockingWatcherSeat } from '../../../../squid/squidBetweenHands'
 import { scoreDisciplineForHandSafe } from '../../../../discipline/scoreProjectedHand'
@@ -703,8 +704,20 @@ async function handleHandEnded(
         const userId = pl.getUserInfo().id
         const isFold = pl.getStatus() === 'out'
         const isAllIn = pl.getStatus() === 'allIn'
+        let wagerForRecord = pl.wager
+        if (squidHandEffects?.roundEnded) {
+          wagerForRecord =
+            pl.wager +
+            squidReportingWagerGap({
+              userId,
+              reportingPaid: squidHandEffects.squidSettlePaid,
+              reportingReceived: squidHandEffects.squidSettleReceived,
+              chipPaid: squidHandEffects.squidChipSettlePaid,
+              chipReceived: squidHandEffects.squidChipSettleReceived
+            })
+        }
         const settleFields = {
-          wager: pl.wager,
+          wager: wagerForRecord,
           rankCategory: pl.rankCategory ?? null,
           rankSignature: rankSignatureForDb(pl),
           rankStrength: pl.rankStrength,
@@ -772,28 +785,42 @@ async function handleHandEnded(
           const squidSettlePaid = squidHandEffects.squidSettlePaid.get(uid) ?? 0
           const squidSettleReceived =
             squidHandEffects.squidSettleReceived.get(uid) ?? 0
-          if (squidSettlePaid === 0 && squidSettleReceived === 0) continue
+          const reportingNet = squidSettleReceived - squidSettlePaid
+          if (
+            reportingNet === 0 &&
+            squidSettlePaid === 0 &&
+            squidSettleReceived === 0
+          ) {
+            continue
+          }
           try {
-            await tx.playerMatchRecord.update({
+            await tx.playerMatchRecord.upsert({
               where: {
                 matchId_userId: {
                   matchId: currentMatchId,
                   userId: uid
                 }
               },
-              data: { squidSettlePaid, squidSettleReceived }
+              create: {
+                matchId: currentMatchId,
+                userId: uid,
+                handPokes: [],
+                wager: reportingNet,
+                squidSettlePaid,
+                squidSettleReceived
+              },
+              update: {
+                squidSettlePaid,
+                squidSettleReceived,
+                wager: { increment: reportingNet }
+              }
             })
           } catch (err) {
-            if (
-              err instanceof Prisma.PrismaClientKnownRequestError &&
-              err.code === 'P2025'
-            ) {
-              logger.error(
-                `[HandEnded] playerMatchRecord missing (squid off-seat) matchId=${currentMatchId} userId=${uid}`
-              )
-            } else {
-              throw err
-            }
+            logger.error(
+              `[HandEnded] squid off-seat record failed matchId=${currentMatchId} userId=${uid}`,
+              err
+            )
+            throw err
           }
         }
       }

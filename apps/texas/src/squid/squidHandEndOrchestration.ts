@@ -29,6 +29,9 @@ type HandEndedPayload = Extract<
 export type SquidHandEndEffects = {
   squidSettlePaid: Map<number, number>
   squidSettleReceived: Map<number, number>
+  /** 桌上实收/实付（已写入 pl.wager） */
+  squidChipSettlePaid: Map<number, number>
+  squidChipSettleReceived: Map<number, number>
   roundEnded: boolean
   fishAwardedUserId: number | null
   /** 本手获第 1/3 条鱼：局末自动亮牌（同 27o） */
@@ -40,6 +43,8 @@ export type SquidHandEndEffects = {
 const emptyMaps = (): SquidHandEndEffects => ({
   squidSettlePaid: new Map(),
   squidSettleReceived: new Map(),
+  squidChipSettlePaid: new Map(),
+  squidChipSettleReceived: new Map(),
   roundEnded: false,
   fishAwardedUserId: null,
   squidAutoShownUserId: null,
@@ -142,6 +147,8 @@ export function applySquidEffectsAtHandEnd(params: {
   const resolvedSettlementIds = new Set(
     params.settlementPlayers.map((pl) => pl.getUserInfo().id)
   )
+  const squidChipSettlePaid = new Map(settlement.paidByUserId)
+  const squidChipSettleReceived = new Map(settlement.receivedByUserId)
   const squidSettlePaid = new Map(settlement.paidByUserId)
   const squidSettleReceived = new Map(settlement.receivedByUserId)
   addOffTableSquidToReportingMaps({
@@ -158,6 +165,8 @@ export function applySquidEffectsAtHandEnd(params: {
   return {
     squidSettlePaid,
     squidSettleReceived,
+    squidChipSettlePaid,
+    squidChipSettleReceived,
     roundEnded: true,
     fishAwardedUserId,
     squidAutoShownUserId,
