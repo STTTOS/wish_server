@@ -706,6 +706,7 @@ router.post(matchApi('/detail'), async (ctx) => {
     initialChips,
     tableType: matchInfo.room.tableType,
     sevenTwoBonusEnabled: matchInfo.room.sevenTwoBonusEnabled,
+    squidGameEnabled: matchInfo.room.squidGameEnabled,
     memberCount: playerMatchRecords.length,
     startedAt: startedAt ? dayjs(startedAt).format(timeFormat) : null,
     endedAt: endedAt ? dayjs(endedAt).format(timeFormat) : null,
