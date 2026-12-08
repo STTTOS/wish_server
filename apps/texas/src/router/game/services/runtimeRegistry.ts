@@ -6,6 +6,7 @@ import type {
 } from '@wishufree/texas-ws-contract'
 
 import { logger } from '../../../logger'
+import { clearRoomSquidRound } from '../../../squid/roomSquidRuntime'
 import { clearRoomEventDrainLock } from './texasDomain/roomEventDrainLock'
 import { clearRunoutConsentSession } from './texasDomain/runoutConsentSession'
 import { clearGameRoomWsReplay } from '../../../SockeServer/gameRoomWsReplayBuffer'
@@ -346,6 +347,9 @@ export class GameRuntimeRegistry {
     }
 
     clearRoomEventDrainLock(roomKey)
+    if (Number.isFinite(roomId) && roomId > 0) {
+      clearRoomSquidRound(roomId)
+    }
     clearRunoutConsentSession(roomKey)
     this.#runtimes.delete(roomKey)
     clearGameRoomWsReplay(roomKey)

@@ -5,6 +5,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { GameRuntimeRegistry } from './runtimeRegistry'
+import {
+  startSquidRound,
+  getRoomSquidRound,
+  clearRoomSquidRound
+} from '../../../squid/roomSquidRuntime'
 
 const fakeRoomInfo = {
   id: 1,
@@ -22,6 +27,37 @@ const noopRollbackManager: MatchRollbackManager = {
   invalidateAndRollbackMatch: async () => Promise.resolve(),
   clearInvalidatedFlag: () => undefined
 }
+
+test('destroyRuntime clears in-memory squid round for room', () => {
+  const registry = new GameRuntimeRegistry()
+  const roomId = 42
+  clearRoomSquidRound(roomId)
+  startSquidRound({ roomId, participantUserIds: [1, 2, 3] })
+  assert.ok(getRoomSquidRound(roomId))
+
+  registry.register({
+    roomId,
+    roomKey: '42',
+    roomInfo: { ...fakeRoomInfo, id: roomId },
+    texas: { reset: () => undefined } as unknown as Texas,
+    currentMatchId: 420,
+    matchStartedAt: Date.now(),
+    rollbackManager: noopRollbackManager,
+    pendingLeaveByUserId: new Set(),
+    pendingPostBigBlindUserIds: new Set(),
+    offlineUserIds: new Set(),
+    offlineHandCountByUserId: new Map(),
+    autoTopUpEnabledByUserId: new Map(),
+    pendingNextHandManualTopUpUserIds: new Set(),
+    rosterSeq: 0,
+    runoutHandsRevealed: null,
+    runoutRunResultsByIndex: null,
+    quitBlockedUntilBlindsPosted: false
+  })
+
+  registry.destroyRuntime('42')
+  assert.equal(getRoomSquidRound(roomId), null)
+})
 
 test('GameRuntimeRegistry destroyRuntime resets texas and removes runtime', () => {
   const registry = new GameRuntimeRegistry()
