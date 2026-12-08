@@ -457,11 +457,12 @@ export type WsSquidRoundStartedData = {
   roundIndex: number
   totalInventory: number
   participantUserIds: number[]
-  /** 发牌后延迟再展示开局弹层（客户端计时；默认见 squidRoundStartAfterDealMs） */
+  /** 发牌后延迟再展示开局说明弹层（客户端计时；默认见 squidRoundStartAfterDealMs） */
   afterDealMs?: number
   /**
-   * @deprecated 开局弹窗改为首位行动时关闭，不再按固定 pacing 自动关。
-   * 旧客户端仍可能读取；新服务端可省略。
+   * 说明弹层展示后的停留时长（客户端计时；默认见 squidRoundStartPacingMs）。
+   * 服务端会在发牌后对齐 afterDeal+pacing 再 start；客户端到时自动关，
+   * 亦可在首位 `player-action-required` 时提前关。
    */
   pacingMs?: number
   /** 单鱼基础罚金（大盲倍数），弹层展示用 */

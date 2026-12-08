@@ -15,7 +15,6 @@ type CountdownState = {
   lockTimer: NodeJS.Timeout
   assignRolesTimer: NodeJS.Timeout
   dealTimer: NodeJS.Timeout
-  startTimer: NodeJS.Timeout
   endsAt: number
   lockAt: number
 }
@@ -91,7 +90,6 @@ function stopActiveCountdown(
   clearTimeout(state.lockTimer)
   clearTimeout(state.assignRolesTimer)
   clearTimeout(state.dealTimer)
-  clearTimeout(state.startTimer)
   countdowns.delete(roomId)
 
   if (options?.broadcastCancelled) {
@@ -196,7 +194,7 @@ function startCountdownAfterPushDelay(roomId: number) {
     }
   }, endsOffset)
 
-  // endsAt 到达后，再延迟一段时间发牌
+  // endsAt → 延迟发牌 → 串行 start（发牌后等待在 onStart 内互斥：鱿鱼说明 / startAfterDeal）
   const dealAfter = gameRuntimeConfig.getNextHandDealAfterEndMs()
   const dealDelay = endsOffset + dealAfter
   const dealTimer = setTimeout(async () => {
@@ -204,33 +202,29 @@ function startCountdownAfterPushDelay(roomId: number) {
     try {
       await hooks.onDeal()
       logger.info(`[next-hand-countdown] deal done, roomId=${roomId}`)
+      if (!countdowns.has(roomId)) return
+      if (!hooks.canStart()) return stopActiveCountdown(roomId)
+      try {
+        await hooks.onStart()
+        logger.info(`[next-hand-countdown] start done, roomId=${roomId}`)
+      } catch (e) {
+        logger.error(`[next-hand-countdown] start failed, roomId=${roomId}`, e)
+        cancelNextHandCountdown(roomId)
+        return
+      } finally {
+        countdowns.delete(roomId)
+      }
     } catch (e) {
       logger.error(`[next-hand-countdown] deal failed, roomId=${roomId}`, e)
       cancelNextHandCountdown(roomId)
     }
   }, dealDelay)
 
-  const startAfter = gameRuntimeConfig.getNextHandStartAfterDealMs()
-  const startDelay = dealDelay + startAfter
-  const startTimer = setTimeout(async () => {
-    if (!hooks.canStart()) return stopActiveCountdown(roomId)
-    try {
-      await hooks.onStart()
-      logger.info(`[next-hand-countdown] start done, roomId=${roomId}`)
-    } catch (e) {
-      logger.error(`[next-hand-countdown] start failed, roomId=${roomId}`, e)
-      cancelNextHandCountdown(roomId)
-    } finally {
-      countdowns.delete(roomId)
-    }
-  }, startDelay)
-
   countdowns.set(roomId, {
     roomId,
     lockTimer,
     assignRolesTimer,
     dealTimer,
-    startTimer,
     endsAt,
     lockAt
   })

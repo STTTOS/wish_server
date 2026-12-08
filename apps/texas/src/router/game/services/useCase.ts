@@ -11,6 +11,7 @@ import { transitionRoomGameStatus } from './stateMachine'
 import prisma, { room as roomModel } from '../../../models'
 import { gameRuntimeConfig } from '../../../utils/gameRuntimeConfig'
 import { dealCardsWithOptionalDevForce27o } from './devForceSevenTwoOffsuit'
+import { awaitPostDealBeforeStart } from '../../../squid/squidStartIntroHold'
 import {
   validateStartGameRequest,
   markRoomEnteringAndNotify
@@ -473,8 +474,8 @@ export class StartGameUseCase {
         })
       }
 
-      // 发牌3秒后再开始游戏
-      await this.#delay(gameRuntimeConfig.getNextHandStartAfterDealMs())
+      // 发牌后→start：有鱿鱼开轮只等说明弹窗；否则只等 startAfterDeal（互斥）
+      await awaitPostDealBeforeStart(roomKey)
       const startEvents = texas.start()
       await drainTexasDomainEvents(startEvents)
       await transitionRoomGameStatus(roomId, 'in_hand')

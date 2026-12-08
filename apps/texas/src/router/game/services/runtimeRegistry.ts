@@ -8,6 +8,7 @@ import type {
 import { logger } from '../../../logger'
 import { clearRoomSquidRound } from '../../../squid/roomSquidRuntime'
 import { clearRoomEventDrainLock } from './texasDomain/roomEventDrainLock'
+import { clearSquidStartIntroHold } from '../../../squid/squidStartIntroHold'
 import { clearRunoutConsentSession } from './texasDomain/runoutConsentSession'
 import { clearGameRoomWsReplay } from '../../../SockeServer/gameRoomWsReplayBuffer'
 
@@ -347,6 +348,7 @@ export class GameRuntimeRegistry {
     }
 
     clearRoomEventDrainLock(roomKey)
+    clearSquidStartIntroHold(roomKey)
     if (Number.isFinite(roomId) && roomId > 0) {
       clearRoomSquidRound(roomId)
     }

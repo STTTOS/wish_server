@@ -3,6 +3,7 @@ export type SquidConfigFieldDef = {
     | 'squidMinParticipants'
     | 'squidPenaltyBb'
     | 'squidRoundStartAfterDealMs'
+    | 'squidRoundStartPacingMs'
     | 'squidRoundEndPacingMs'
   label: string
   description: string
@@ -31,7 +32,15 @@ export const squidConfigFieldDefinitions: SquidConfigFieldDef[] = [
     key: 'squidRoundStartAfterDealMs',
     label: '发牌后至鱿鱼开局弹层（ms）',
     description:
-      '发底牌之后，客户端再延迟多久展示「血战鱿鱼已开启」。默认 1500；由 WS afterDealMs 下发。弹窗在首位 player-action-required 时关闭，不再固定展示 7s。',
+      '本手开鱿鱼轮时：发底牌并下发 squid-round-started 后，客户端再延迟多久展示说明弹窗。与 pacing 一起独占「发牌→start」窗口，此时不再使用 nextHandStartAfterDealMs。默认 1500。',
+    min: 0,
+    max: 120_000
+  },
+  {
+    key: 'squidRoundStartPacingMs',
+    label: '鱿鱼开局说明弹层停留（ms）',
+    description:
+      '本手开鱿鱼轮时：说明弹窗展示后的停留（默认 7000）。服务端发牌后只等 afterDeal+本值再 start；与 nextHandStartAfterDealMs 互斥。客户端按 pacingMs 自动关，亦可在首位 player-action-required 时提前关。',
     min: 0,
     max: 120_000
   },

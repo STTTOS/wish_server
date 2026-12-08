@@ -133,6 +133,6 @@ export const runtimeConfigFieldDefinitions: RuntimeConfigFieldDef[] = [
     minMs: 0,
     maxMs: 120_000,
     description:
-      '发牌完成后再延迟多久调用 `controller.start` 正式进入下一手牌局流程。单位：毫秒。'
+      '本手未开鱿鱼轮时：发牌完成后再延迟多久调用 `controller.start`（看牌缓冲）。若本手触发了 squid-round-started，发牌后改由鱿鱼 afterDeal+pacing 独占，不再叠加本值。单位：毫秒。'
   }
 ]

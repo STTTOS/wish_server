@@ -12,6 +12,7 @@ import { applyTopUpPlansAtHandLock } from './chipTopUpUseCase'
 import { buildTexasEventContext } from './texasDomain/texasEventContext'
 import { dealCardsWithOptionalDevForce27o } from './devForceSevenTwoOffsuit'
 import { drainAndInterpretTexas } from './texasDomain/drainTexasDomainEvents'
+import { awaitPostDealBeforeStart } from '../../../squid/squidStartIntroHold'
 import { notifySquidRoundStartIfEligible } from '../../../squid/notifySquidRoundStart'
 import { handleFatalTexasEngineError } from './texasDomain/handleFatalTexasEngineError'
 import {
@@ -163,6 +164,8 @@ export function bindTexasLifecycleEvents(params: BindTexasLifecycleParams): {
     },
     onStart: async () => {
       try {
+        // 与首局相同：发牌后→start 互斥等待（鱿鱼说明 / 普通看牌）
+        await awaitPostDealBeforeStart(roomKey)
         const pendingPostBbUserIds =
           runtimeRegistry.consumePendingPostBigBlind(roomKey)
         const startEvents =

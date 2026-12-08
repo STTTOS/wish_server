@@ -7,14 +7,17 @@ const MAX_MIN_PARTICIPANTS = 9
 
 const DEFAULT_SQUID_MIN_PARTICIPANTS = 3
 const DEFAULT_SQUID_PENALTY_BB = 3
-const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
-/** 发牌后延迟再下发 / 展示开局弹窗 */
+/** 发牌后延迟再展示开局弹窗 */
 const DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS = 1_500
+/** 开局说明弹窗最短停留（展示后起算）；服务端在首位行动前对齐等待 */
+const DEFAULT_SQUID_ROUND_START_PACING_MS = 7_000
+const DEFAULT_SQUID_ROUND_END_PACING_MS = 8_000
 
 export type SquidGameConfigPatch = {
   squidMinParticipants?: unknown
   squidPenaltyBb?: unknown
   squidRoundStartAfterDealMs?: unknown
+  squidRoundStartPacingMs?: unknown
   squidRoundEndPacingMs?: unknown
 }
 
@@ -22,6 +25,7 @@ export type SquidGameConfigSnapshot = {
   squidMinParticipants: number
   squidPenaltyBb: number
   squidRoundStartAfterDealMs: number
+  squidRoundStartPacingMs: number
   squidRoundEndPacingMs: number
 }
 
@@ -33,6 +37,7 @@ export class SquidGameConfigStore {
   #minParticipants = DEFAULT_SQUID_MIN_PARTICIPANTS
   #penaltyBb = DEFAULT_SQUID_PENALTY_BB
   #roundStartAfterDealMs = DEFAULT_SQUID_ROUND_START_AFTER_DEAL_MS
+  #roundStartPacingMs = DEFAULT_SQUID_ROUND_START_PACING_MS
   #roundEndPacingMs = DEFAULT_SQUID_ROUND_END_PACING_MS
 
   getSnapshot(): SquidGameConfigSnapshot {
@@ -40,6 +45,7 @@ export class SquidGameConfigStore {
       squidMinParticipants: this.#minParticipants,
       squidPenaltyBb: this.#penaltyBb,
       squidRoundStartAfterDealMs: this.#roundStartAfterDealMs,
+      squidRoundStartPacingMs: this.#roundStartPacingMs,
       squidRoundEndPacingMs: this.#roundEndPacingMs
     }
   }
@@ -56,8 +62,17 @@ export class SquidGameConfigStore {
     return this.#roundStartAfterDealMs
   }
 
+  getRoundStartPacingMs(): number {
+    return this.#roundStartPacingMs
+  }
+
   getRoundEndPacingMs(): number {
     return this.#roundEndPacingMs
+  }
+
+  /** 发牌后到首位行动前：展示延迟 + 说明弹窗停留 */
+  getRoundStartHoldAfterDealMs(): number {
+    return this.#roundStartAfterDealMs + this.#roundStartPacingMs
   }
 
   applyPatch(
@@ -75,6 +90,7 @@ export class SquidGameConfigStore {
     let minP = this.#minParticipants
     let penalty = this.#penaltyBb
     let afterDeal = this.#roundStartAfterDealMs
+    let startP = this.#roundStartPacingMs
     let endP = this.#roundEndPacingMs
 
     if (input.squidMinParticipants !== undefined) {
@@ -113,6 +129,14 @@ export class SquidGameConfigStore {
       afterDeal = clampMs(v)
     }
 
+    if (input.squidRoundStartPacingMs !== undefined) {
+      const v = Number(input.squidRoundStartPacingMs)
+      if (!Number.isFinite(v)) {
+        return { ok: false, message: 'squidRoundStartPacingMs 无效' }
+      }
+      startP = clampMs(v)
+    }
+
     if (input.squidRoundEndPacingMs !== undefined) {
       const v = Number(input.squidRoundEndPacingMs)
       if (!Number.isFinite(v)) {
@@ -124,6 +148,7 @@ export class SquidGameConfigStore {
     this.#minParticipants = minP
     this.#penaltyBb = penalty
     this.#roundStartAfterDealMs = afterDeal
+    this.#roundStartPacingMs = startP
     this.#roundEndPacingMs = endP
 
     const data = this.getSnapshot()
