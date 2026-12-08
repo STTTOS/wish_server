@@ -2,8 +2,11 @@ import type { SquidFishMap } from './bloodBattle'
 
 import { squidReceivableFromOneLoser } from './bloodBattle'
 
-/** 轮结报表：桌上无法扣款的参与者（观战 hang / 已离环）仍按账本记应付，并把对应金额记入持鱼者收益。 */
-/** 报表用 wager 需补入账本与桌上实收之差（避免与 pl.wager 里已含的筹码重复累计）。 */
+/**
+ * 将理想鱿鱼净额折进 `PlayerMatchRecord.wager` 时的补差。
+ * ledger-only 后桌上不再实扣，`chipPaid`/`chipReceived` 恒为空 → 返回值即完整理想净额（recv − paid）。
+ * 保留 chip 参数仅为兼容旧差分接口，避免与「若桌上曾写入 pl.wager」的路径重复累计。
+ */
 export function squidReportingWagerGap(params: {
   userId: number
   reportingPaid: ReadonlyMap<number, number>
@@ -20,6 +23,10 @@ export function squidReportingWagerGap(params: {
   return reporting - chip
 }
 
+/**
+ * 旧路径：把「未在桌上结算」的输家应付补进报表 Map。
+ * 现理想账本已由 `computeSquidBloodBattleLedger` 覆盖全员，生产路径不再调用；保留供单测。
+ */
 export function addOffTableSquidToReportingMaps(params: {
   participantUserIds: readonly number[]
   fishByUserId: SquidFishMap

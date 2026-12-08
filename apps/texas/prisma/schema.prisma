@@ -591,7 +591,7 @@ model PlayerMatchRecord {
   handPokes        Json
   // 该手牌中的座位角色（庄家/小盲/大盲等）
   role             Role?
-  // 输赢结果
+  /// 本手净输赢（落库）：牌局引擎 wager + 鱿鱼理想净额（经 squidReportingWagerGap）；总览「总输赢」累加此字段。局内座位徽章的 settleList.wager 仍为引擎牌局净额，不含鱿鱼。
   wager            Float         @default(0)
   // 牌型
   rankCategory     RankCategory?
@@ -610,9 +610,9 @@ model PlayerMatchRecord {
   sevenTwoBonusPaid Int @default(0)
   /// 27o 杂色奖励：该玩家本手获得的奖励筹码
   sevenTwoBonusReceived Int @default(0)
-  /// 血战鱿鱼：本手结算的鱿鱼罚金（筹码）
+  /// 血战鱿鱼：本手理想罚金账本（只记账，不改桌上 balance）
   squidSettlePaid     Int @default(0)
-  /// 血战鱿鱼：本手结算的鱿鱼收益（筹码）
+  /// 血战鱿鱼：本手理想收益账本（只记账，不改桌上 balance）
   squidSettleReceived Int @default(0)
   /// 局间主动亮牌（HTTP）成功时间；用于幂等，避免重复 WS 推送
   voluntaryShowHandAt DateTime?

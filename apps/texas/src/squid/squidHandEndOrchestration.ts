@@ -26,9 +26,13 @@ type HandEndedPayload = Extract<
 >['payload']
 
 export type SquidHandEndEffects = {
+  /** 理想罚金账本（落库 `squidSettlePaid` / 弹层）；不改桌上 balance */
   squidSettlePaid: Map<number, number>
   squidSettleReceived: Map<number, number>
-  /** 桌上实收/实付（已写入 pl.wager） */
+  /**
+   * 兼容旧「桌上实扣」差分接口；ledger-only 后恒为空 Map，
+   * `squidReportingWagerGap` 因而等于完整理想净额并折进 `PlayerMatchRecord.wager`。
+   */
   squidChipSettlePaid: Map<number, number>
   squidChipSettleReceived: Map<number, number>
   roundEnded: boolean
@@ -51,14 +55,14 @@ const emptyMaps = (): SquidHandEndEffects => ({
 })
 
 /**
- * 一手扑克结束后：在血战鱿鱼轮内发鱼；若本轮结束则桌上结算筹码。
+ * 一手扑克结束后：在血战鱿鱼轮内发鱼；若本轮结束则计算理想罚金账本（不改桌上 balance / 不搬筹码）。
  * 不负责开新轮（开轮在下一手分角色后、发底牌前，与首局相同）。
  */
 export function applySquidEffectsAtHandEnd(params: {
   roomId: number
   /** 本手 on-set，用于独赢/亮牌判定 */
   seatedPlayersInHand: Player[]
-  /** 轮末筹码结算用：本轮参与者中仍在房间 engine 内的玩家 */
+  /** 传给 `applySquidSettlementOnTable`（现为 no-op）；保留座位集合以兼容调用方 */
   settlementPlayers: Player[]
   handPayload: HandEndedPayload
   penaltyBb: number
@@ -143,7 +147,7 @@ export function applySquidEffectsAtHandEnd(params: {
     bigBlind: params.bigBlind
   })
 
-  // 桌上不搬筹码；弹层 / 战绩 / 总输赢用理想罚金账本
+  // chip maps 恒空；理想账本写库 / 弹层，并经 gap 折进 PlayerMatchRecord.wager（总输赢）
   const squidChipSettlePaid = new Map(settlement.paidByUserId)
   const squidChipSettleReceived = new Map(settlement.receivedByUserId)
   const squidSettlePaid = new Map(ideal.paidByUserId)

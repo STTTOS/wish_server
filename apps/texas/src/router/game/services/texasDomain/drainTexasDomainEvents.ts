@@ -623,6 +623,7 @@ async function handleHandEnded(
           avatarKey: profile?.avatarKey ?? 'cartoon/default',
           pokerBackgroundKey: profile?.pokerBackgroundKey ?? 'default',
           balance: pl.balance,
+          // 局内座位徽章：引擎牌局净额（不含鱿鱼）；落库/总览 wager 另加理想鱿鱼净额
           wager: pl.wager,
           ...(runWagers != null ? { runWagers } : {}),
           sevenTwoBonusPaid:
