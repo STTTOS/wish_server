@@ -136,10 +136,19 @@ async function tickOnce() {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     lastError = msg
-    logger.error('poll failed', msg)
-    await recordPollEvent('error', msg).catch((e) =>
-      logger.warn('record poll event failed', e)
-    )
+    const inGrace = msg.startsWith('gold-api grace')
+    if (inGrace) {
+      logger.warn('poll grace (no tick)', msg)
+      await recordPollEvent(
+        'skip',
+        'gold-api grace: primary unhealthy, keeping last tick'
+      ).catch((e) => logger.warn('record poll event failed', e))
+    } else {
+      logger.error('poll failed', msg)
+      await recordPollEvent('error', msg).catch((e) =>
+        logger.warn('record poll event failed', e)
+      )
+    }
   } finally {
     inFlight = false
   }

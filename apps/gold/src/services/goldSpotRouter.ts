@@ -86,7 +86,7 @@ export async function resolveGoldSpot(): Promise<GoldSpotRow> {
     ) {
       const waited = primaryBadSince != null ? now - primaryBadSince : 0
       throw new Error(
-        `gold-api grace (${probe.reason}): ${waited}ms < ${goldSpotFailoverAfterMs}ms`
+        `gold-api grace: ${probe.reason} (${waited}ms/${goldSpotFailoverAfterMs}ms)`
       )
     }
     switchTo('xaus', `primary unhealthy: ${probe.reason}`)

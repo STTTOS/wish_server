@@ -9,6 +9,7 @@ import {
   upsertDailyQuality
 } from '../services/dailyQuality'
 import { syncDailyHistory } from '../services/dailySync'
+import { getGoldSpotRouteStatus } from '../services/goldSpotRouter'
 import { getPollerStatus } from '../services/poller'
 import { listPollLogs, type PollLogKind } from '../services/pollLog'
 import { marketSessionDto } from '../services/marketHours'
@@ -215,7 +216,8 @@ router.get('/spot', async (ctx) => {
   }
   response.success(ctx, {
     ...toTickDto(latest),
-    ...marketSessionDto()
+    ...marketSessionDto(),
+    goldSpotRoute: getGoldSpotRouteStatus()
   })
 })
 
