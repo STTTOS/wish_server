@@ -2,7 +2,7 @@
 
 常驻采集：约 **30s** 墙上时钟发起一轮（本轮耗时从间隔里扣，不再「结束后再等 30s」）拉 XAU 现货落 MySQL；与 [gold-api.com](https://gold-api.com/faqs) 现货刷新节奏一致。域名：`gold.wishufree.com` → 本机 `7504`。
 
-现货 Tick **只认 gold-api**（失败记 PollLog，不写近似价）。**USD/CNY** 默认每 **30 分钟**重拉（`FX_REFRESH_INTERVAL_MS`），级联：中国货币网即期（页面同源 JSON，非 CMDS）→ `currency-api`；失败沿用缓存。`currency-api` 仍用于 **历史日线补洞**，不作汇率主源。
+现货 Tick **主源 gold-api**（`https://api.gold-api.com/price/XAU`）。主源单次失败**不会**立刻换源：须自首次故障起连续不可用 ≥ `GOLD_SPOT_FAILOVER_AFTER_MS`（默认 **90s**，约 3 个 30s 轮询）才切 **xaus**（`https://xaus.com/api/v1/spot`）；grace 内本轮不落 tick（`poll failed: gold-api grace …`）。在 xaus 上**每轮仍先探测 gold-api**，恢复即用 gold-api。`updatedAt` 滞后超过 `GOLD_SPOT_STALE_MS`（默认 120s）计为不健康。仍不用 currency-api XAU 落 tick（日级近似）。**USD/CNY** 默认每 **30 分钟**重拉（`FX_REFRESH_INTERVAL_MS`），级联：中国货币网即期（页面同源 JSON，非 CMDS）→ `currency-api`；失败沿用缓存。`currency-api` 仍用于 **历史日线补洞**，不作汇率主源。`/api/health` → `poller.goldSpotRoute` 可看当前路由。
 
 **周末采价**：休市用短睡轮询（默认 ≤30s，`CLOSED_POLL_INTERVAL_MS`），**禁止**一次 `setTimeout` 睡到开盘（定时器只在内存，重启也不会恢复）。另用 cron（UTC）双保险：周五 22:00 收盘踢一脚、周日 22:00 开盘踢一脚。
 

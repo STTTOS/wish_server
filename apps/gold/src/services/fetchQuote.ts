@@ -1,5 +1,11 @@
 import { FETCH_TIMEOUT_MS, OZ_TO_G } from '../config'
 import { logger } from '../logger'
+import { resolveGoldSpot } from './goldSpotRouter'
+
+export {
+  goldApiSnapshotLagMs,
+  isGoldApiSnapshotStale
+} from './goldSpotSources'
 
 export type GoldQuote = {
   ts: number;
@@ -120,36 +126,13 @@ export async function fetchUsdCny(): Promise<FxQuote | null> {
   return null
 }
 
-/**
- * 现货只认 gold-api。
- * 不再用 currency-api XAU 兜底：那是日级近似，poller 也不会落 Tick，
- * 失败时反而多耗一次超时、把断采记成 skip。
- */
-async function fetchGoldSpot(): Promise<{
-  usd: number;
-  source: string;
-  sourceUpdatedAt?: string;
-}> {
-  const data = (await fetchJson('https://api.gold-api.com/price/XAU')) as {
-    price?: number;
-    updatedAt?: string;
-    updatedAtReadable?: string;
-  }
-  if (!data?.price) throw new Error('无价格')
-  return {
-    usd: Number(data.price),
-    source: 'gold-api',
-    sourceUpdatedAt: data.updatedAt || data.updatedAtReadable
-  }
-}
-
 export async function fetchQuote(cachedFx?: number | null): Promise<GoldQuote> {
   let fx = cachedFx != null && cachedFx > 0 ? cachedFx : null
   if (fx == null) {
     const q = await fetchUsdCny()
     fx = q?.rate ?? null
   }
-  const gold = await fetchGoldSpot()
+  const gold = await resolveGoldSpot()
   let cnyG: number | null = null
   if (fx != null && fx > 0) {
     cnyG = (gold.usd * fx) / OZ_TO_G

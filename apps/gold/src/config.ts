@@ -29,6 +29,24 @@ export const dailyLookbackDays = Math.max(
 export const goldApiToken = (process.env.GOLD_API_TOKEN || '').trim()
 
 /**
+ * gold-api 的 updatedAt 相对本机时钟滞后超过此值则视为停更，改拉 xaus 备用源。
+ * 正常上游约 30s 刷新；默认 120s。
+ */
+export const goldSpotStaleMs = Math.max(
+  45_000,
+  Number(process.env.GOLD_SPOT_STALE_MS || 120_000)
+)
+
+/**
+ * 主源 gold-api 连续不可用（HTTP 失败或快照陈旧）达到此秒数后才切 xaus。
+ * 默认 90s（约 3 个 30s 轮询），避免单次抖动就换源。
+ */
+export const goldSpotFailoverAfterMs = Math.max(
+  30_000,
+  Number(process.env.GOLD_SPOT_FAILOVER_AFTER_MS || 90_000)
+)
+
+/**
  * USD/CNY 重拉间隔。默认 30 分钟；失败时沿用缓存，不阻断金价采价。
  */
 export const fxRefreshIntervalMs = Math.max(

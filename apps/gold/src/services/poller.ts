@@ -7,6 +7,7 @@ import { logger } from '../logger'
 import prisma from '../models'
 import { rollTodayFromSpot } from './dailySync'
 import { fetchQuote, fetchUsdCny } from './fetchQuote'
+import { getGoldSpotRouteStatus } from './goldSpotRouter'
 import { isGoldMarketOpen, nextMarketOpenAt } from './marketHours'
 import { recordPollEvent } from './pollLog'
 import { evaluatePriceAlerts } from './goldPush'
@@ -41,7 +42,8 @@ export function getPollerStatus() {
     cachedFx,
     cachedFxSource,
     marketOpen,
-    nextMarketOpenAt: marketOpen ? null : nextMarketOpenAt(now)
+    nextMarketOpenAt: marketOpen ? null : nextMarketOpenAt(now),
+    goldSpotRoute: getGoldSpotRouteStatus()
   }
 }
 
@@ -83,7 +85,7 @@ async function persistQuote() {
     if (lastFxAt <= 0) lastFxAt = Date.now()
   }
 
-  // 现货只走 gold-api；若将来误接日级源，仍禁止落 Tick
+  // 现货：gold-api 为主（短时故障 grace）→ xaus；禁止 currency-api 日级近似落 Tick
   if (
     quote.source === 'currency-api' ||
     quote.source.startsWith('currency-api')
