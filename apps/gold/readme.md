@@ -57,6 +57,7 @@ pnpm run dev
 | POST | `/api/daily/sync`                 | 手动日线 bootstrap / 增量                                    |
 | GET  | `/api/bars/hourly?from=&to=`      | UTC 小时 OHLC（物化表；缺口时从 tick 回填）                  |
 | GET  | `/api/features/swing`             | 只读波段特征（H1→ 正向腿；P2 起优先物化 H1）                 |
+| GET  | `/api/features/swing/snapshots`   | 波段窗口摘要列表（`SwingWindowSnapshot`）                    |
 | GET  | `/api/features/quality`           | 日终原料质量快照列表（已落库）                               |
 | POST | `/api/features/quality/run`       | 手动重算某日质量（默认昨日）                                 |
 

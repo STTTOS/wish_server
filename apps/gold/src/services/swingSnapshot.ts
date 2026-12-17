@@ -1,6 +1,6 @@
 import prisma from '../models'
 
-import type { SwingRangeLeg } from './swingFeatures'
+import type { SwingRangeLeg } from '@london-gold/core'
 
 export async function upsertSwingWindowSnapshot(opts: {
   fromTs: number;
@@ -39,4 +39,35 @@ export async function upsertSwingWindowSnapshot(opts: {
       fx
     }
   })
+}
+
+export type SwingWindowSnapshotDto = {
+  fromTs: number;
+  toTs: number;
+  minAmpCnyG: number;
+  legCount: number;
+  maxAmpCnyG: number | null;
+  totalAmpCnyG: number | null;
+  fx: number | null;
+  computedAt: string;
+};
+
+export async function listSwingWindowSnapshots(opts?: {
+  limit?: number;
+}): Promise<SwingWindowSnapshotDto[]> {
+  const limit = Math.min(100, Math.max(1, opts?.limit ?? 30))
+  const rows = await prisma.swingWindowSnapshot.findMany({
+    orderBy: { computedAt: 'desc' },
+    take: limit
+  })
+  return rows.map((r) => ({
+    fromTs: Number(r.fromTs),
+    toTs: Number(r.toTs),
+    minAmpCnyG: r.minAmpCnyG,
+    legCount: r.legCount,
+    maxAmpCnyG: r.maxAmpCnyG,
+    totalAmpCnyG: r.totalAmpCnyG,
+    fx: r.fx,
+    computedAt: r.computedAt.toISOString()
+  }))
 }

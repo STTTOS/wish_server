@@ -19,6 +19,7 @@ import {
   clampMinAmpCnyG,
   clampSwingHours
 } from '../services/swingFeatures'
+import { listSwingWindowSnapshots } from '../services/swingSnapshot'
 import {
   loginGoldUser,
   logoutGoldSession,
@@ -338,7 +339,22 @@ router.get('/bars/hourly', async (ctx) => {
 })
 
 /**
- * 只读波段特征：Tick → H1 → 正向低→高腿（与桌面端同算法）
+ * 波段窗口摘要列表（P3 快照表，最新优先）
+ * query: limit (default 30, max 100)
+ */
+router.get('/features/swing/snapshots', async (ctx) => {
+  try {
+    const limit = queryNumber(ctx.query.limit, 30)
+    const list = await listSwingWindowSnapshots({ limit })
+    response.success(ctx, { list, count: list.length })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    response.error(ctx, HTTP_STATUS.INTERNAL_SERVER_ERROR, msg)
+  }
+})
+
+/**
+ * 只读波段特征：物化 H1 → 正向低→高腿（与桌面端同算法）
  * query: hours (6–2208) 或 from/to（ms）, minAmpCnyG (≥10), includeBars (0|1)
  */
 router.get('/features/swing', async (ctx) => {
@@ -346,7 +362,7 @@ router.get('/features/swing', async (ctx) => {
     const fromTs = queryNumber(ctx.query.from, 0)
     const toTs = queryNumber(ctx.query.to, 0)
     const hours = clampSwingHours(queryNumber(ctx.query.hours, 48))
-    const minAmpCnyG = clampMinAmpCnyG(queryNumber(ctx.query.minAmpCnyG, 10))
+    const minAmpCnyG = clampMinAmpCnyG(queryNumber(ctx.query.minAmpCnyG, 12))
     const includeRaw = ctx.query.includeBars
     const includeBars =
       includeRaw === '1' ||

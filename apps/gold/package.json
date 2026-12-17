@@ -21,7 +21,9 @@
   },
   "author": "三分",
   "license": "ISC",
-  "dependencies": {},
+  "dependencies": {
+    "@london-gold/core": "file:../../../london-gold/packages/gold-core"
+  },
   "devDependencies": {
     "eslint-config-custom": "workspace:*",
     "prettier-config": "workspace:*",
