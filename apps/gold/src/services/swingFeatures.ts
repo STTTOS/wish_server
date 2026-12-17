@@ -6,6 +6,7 @@ import { OZ_TO_G } from '../config'
 import prisma from '../models'
 import { type HourlyBar } from './hourlyBars'
 import { listHourlyBars } from './hourlyBarStore'
+import { upsertSwingWindowSnapshot } from './swingSnapshot'
 
 const HOUR_MS = 60 * 60 * 1000
 /**
@@ -296,7 +297,7 @@ export async function buildSwingFeatures(opts: {
   const maxAmpCnyG =
     legs.length > 0 ? Math.max(...legs.map((l) => l.ampCnyG)) : null
 
-  return {
+  const report = {
     hours,
     minAmpCnyG,
     fx,
@@ -309,4 +310,14 @@ export async function buildSwingFeatures(opts: {
     maxAmpCnyG,
     bars: includeBars ? bars : []
   }
+
+  void upsertSwingWindowSnapshot({
+    fromTs,
+    toTs,
+    minAmpCnyG,
+    fx,
+    legs
+  }).catch(() => undefined)
+
+  return report
 }

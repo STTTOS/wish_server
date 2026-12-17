@@ -51,6 +51,21 @@ model DailyBar {
   @@index([ts])
 }
 
+/// 波段窗口摘要（按 from/to/minAmp 幂等 upsert，供复盘/列表）
+model SwingWindowSnapshot {
+  fromTs       BigInt
+  toTs         BigInt
+  minAmpCnyG   Float
+  legCount     Int
+  maxAmpCnyG   Float?
+  totalAmpCnyG Float?
+  fx           Float?
+  computedAt   DateTime @updatedAt
+
+  @@id([fromTs, toTs, minAmpCnyG])
+  @@index([computedAt])
+}
+
 /// 日终原料质量快照（每天一行；服务持续分析/迭代的体检）
 model DailyQuality {
   /// 本地日历日 YYYY-MM-DD
