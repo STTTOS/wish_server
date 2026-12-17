@@ -63,13 +63,14 @@ pnpm run dev
 
 只读结构证据，**不**产生买卖信号、不自动改策略。算法与桌面端 `swingRanges` 对齐。**结果不落库**（原料是 Tick）。
 
-| Query         | 默认 | 说明                        |
-| ------------- | ---- | --------------------------- |
-| `hours`       | 48   | 回看小时，钳制 6–168        |
-| `minAmpCnyG`  | 10   | 最小振幅（元/克），下限 10  |
-| `includeBars` | 0    | `1`/`true` 时附带 H1 `bars` |
+| Query         | 默认 | 说明                                                         |
+| ------------- | ---- | ------------------------------------------------------------ |
+| `hours`       | 48   | 回看小时，钳制 6–2208（约 92 天）；与 `from`/`to` 二选一     |
+| `from` / `to` | —    | 毫秒时间戳窗口（优先于 `hours`）；最长约 92 天，对齐桌面波段 |
+| `minAmpCnyG`  | 10   | 最小振幅（元/克），下限 10                                   |
+| `includeBars` | 0    | `1`/`true` 时附带 H1 `bars`                                  |
 
-`data`：`hours, minAmpCnyG, fx, asOfTs, tickCount, barCount, legs, maxAmpCnyG, bars`。
+`data`：`hours, minAmpCnyG, fx, fromTs, toTs, asOfTs, tickCount, barCount, legs, maxAmpCnyG, bars`。
 
 ### 日终质量 `DailyQuality`（持久化）
 

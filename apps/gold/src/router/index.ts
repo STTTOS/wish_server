@@ -313,10 +313,12 @@ router.post('/daily/sync', async (ctx) => {
 
 /**
  * 只读波段特征：Tick → H1 → 正向低→高腿（与桌面端同算法）
- * query: hours (6–168, default 48), minAmpCnyG (≥10, default 10), includeBars (0|1)
+ * query: hours (6–2208) 或 from/to（ms）, minAmpCnyG (≥10), includeBars (0|1)
  */
 router.get('/features/swing', async (ctx) => {
   try {
+    const fromTs = queryNumber(ctx.query.from, 0)
+    const toTs = queryNumber(ctx.query.to, 0)
     const hours = clampSwingHours(queryNumber(ctx.query.hours, 48))
     const minAmpCnyG = clampMinAmpCnyG(queryNumber(ctx.query.minAmpCnyG, 10))
     const includeRaw = ctx.query.includeBars
@@ -328,6 +330,8 @@ router.get('/features/swing', async (ctx) => {
 
     const data = await buildSwingFeatures({
       hours,
+      fromTs: fromTs > 0 ? fromTs : undefined,
+      toTs: toTs > 0 ? toTs : undefined,
       minAmpCnyG,
       includeBars
     })
