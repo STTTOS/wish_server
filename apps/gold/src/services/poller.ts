@@ -111,6 +111,8 @@ async function persistQuote() {
       sourceUpdatedAt: quote.sourceUpdatedAt ?? null
     }
   })
+  const { upsertHourlyBarFromTick } = await import('./hourlyBarStore')
+  upsertHourlyBarFromTick(quote.ts, quote.usdOz)
   lastQuoteAt = quote.ts
   lastError = null
 

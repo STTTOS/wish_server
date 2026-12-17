@@ -23,6 +23,18 @@ model Tick {
   @@index([ts])
 }
 
+/// UTC 整点小时 OHLC（美元/盎司），由 tick 增量 rollup
+model HourlyBar {
+  ts        BigInt   @id
+  open      Float
+  high      Float
+  low       Float
+  close     Float
+  ticks     Int      @default(0)
+  source    String   @default("tick-agg") @db.VarChar(32)
+  updatedAt DateTime @updatedAt
+}
+
 /// 日线 OHLC（美元/盎司）；历史来自 currency-api，当日可由 tick 滚动更新
 model DailyBar {
   date      String   @id @db.VarChar(10)

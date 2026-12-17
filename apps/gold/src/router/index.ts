@@ -13,6 +13,7 @@ import { getGoldSpotRouteStatus } from '../services/goldSpotRouter'
 import { getPollerStatus } from '../services/poller'
 import { listPollLogs, type PollLogKind } from '../services/pollLog'
 import { marketSessionDto } from '../services/marketHours'
+import { listHourlyBars } from '../services/hourlyBarStore'
 import {
   buildSwingFeatures,
   clampMinAmpCnyG,
@@ -305,6 +306,31 @@ router.post('/daily/sync', async (ctx) => {
   try {
     const result = await syncDailyHistory()
     response.success(ctx, result, result.message)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    response.error(ctx, HTTP_STATUS.INTERNAL_SERVER_ERROR, msg)
+  }
+})
+
+/**
+ * UTC 整点小时 OHLC（美元/盎司）
+ * query: from / to（毫秒，含首尾小时桶）
+ */
+router.get('/bars/hourly', async (ctx) => {
+  try {
+    const fromTs = queryNumber(ctx.query.from, 0)
+    const toTs = queryNumber(ctx.query.to, 0)
+    if (!(fromTs > 0 && toTs > 0)) {
+      response.error(ctx, HTTP_STATUS.BAD_REQUEST, 'from/to (ms) required')
+      return
+    }
+    const bars = await listHourlyBars(fromTs, toTs)
+    response.success(ctx, {
+      fromTs,
+      toTs,
+      count: bars.length,
+      bars
+    })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     response.error(ctx, HTTP_STATUS.INTERNAL_SERVER_ERROR, msg)
