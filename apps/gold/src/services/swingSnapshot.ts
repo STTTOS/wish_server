@@ -1,6 +1,6 @@
 import prisma from '../models'
 
-import type { SwingRangeLeg } from '@london-gold/core'
+import type { SwingRangeLeg } from './swingRanges'
 
 export async function upsertSwingWindowSnapshot(opts: {
   fromTs: number;

@@ -119,7 +119,7 @@ pnpm run dev
 1. DNS：`gold.wishufree.com` A 记录 → 与其它 `*.wishufree.com` 同 IP。
 2. 申请证书，放入 nginx 证书目录（命名见 conf 注释）。
 3. 拷贝 [deploy/nginx/gold.wishufree.com.conf](./deploy/nginx/gold.wishufree.com.conf) 进服务器 nginx `http {}`，`nginx -t && reload`。
-4. 服务器：`CREATE DATABASE gold;`，配置 `.env`，`pnpm --filter @wishufree/gold-server build`，用与 printer 相同的 pm2 方式常驻 `dist/index.js`（`--env-file=.env`）。
+4. 服务器：`CREATE DATABASE gold;`，配置 `.env`，在 monorepo 根 `pnpm i`，`apps/gold` 内 `pnpm run db:sync`（有迁移时）与 `pnpm run build`；pm2 常驻 `dist/index.js`（`--env-file=.env`）。**不需**拉取 `london-gold` 仓库（波段算法在 `src/services/swingRanges.ts` 自有拷贝）。
 5. 首次启动会自动 bootstrap 日线（可能数分钟）；也可 `POST /api/daily/sync`。
 
 ## 环境变量

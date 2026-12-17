@@ -1,13 +1,13 @@
 /**
- * 正向波段特征：算法 SSOT 在 @london-gold/core。
+ * 正向波段特征：检测算法见 ./swingRanges（与桌面 gold-core 对齐）。
  */
+import prisma from '../models'
 import {
   DEFAULT_SWING_MIN_AMP_CNY_G,
   DEFAULT_SWING_MIN_AMP_FLOOR_CNY_G,
   detectPositiveSwingRanges,
   type SwingRangeLeg
-} from '@london-gold/core'
-import prisma from '../models'
+} from './swingRanges'
 import { type HourlyBar } from './hourlyBars'
 import { listHourlyBars } from './hourlyBarStore'
 import { upsertSwingWindowSnapshot } from './swingSnapshot'
