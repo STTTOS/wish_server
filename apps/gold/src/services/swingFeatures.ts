@@ -4,7 +4,8 @@
  */
 import { OZ_TO_G } from '../config'
 import prisma from '../models'
-import { aggregateTicksToHourly, type HourlyBar } from './hourlyBars'
+import { type HourlyBar } from './hourlyBars'
+import { listHourlyBars } from './hourlyBarStore'
 
 const HOUR_MS = 60 * 60 * 1000
 /**
@@ -279,26 +280,16 @@ export async function buildSwingFeatures(opts: {
   const includeBars = Boolean(opts.includeBars)
   const { fromTs, toTs, hours } = resolveSwingTimeWindow(opts)
 
-  const rows = await prisma.tick.findMany({
-    where: { ts: { gte: BigInt(fromTs), lte: BigInt(toTs) } },
-    orderBy: { ts: 'asc' },
-    select: { ts: true, usdOz: true, usdCny: true }
+  const bars = (await listHourlyBars(fromTs, toTs)) as HourlyBar[]
+
+  const fxRow = await prisma.tick.findFirst({
+    where: { ts: { lte: BigInt(toTs) } },
+    orderBy: { ts: 'desc' },
+    select: { usdCny: true }
   })
+  const fx = fxRow?.usdCny != null && fxRow.usdCny > 0 ? fxRow.usdCny : null
 
-  const quotes = rows.map((r) => ({
-    ts: Number(r.ts),
-    usdOz: r.usdOz
-  }))
-  const bars = aggregateTicksToHourly(quotes)
-
-  let fx: number | null = null
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const v = rows[i]!.usdCny
-    if (v != null && v > 0) {
-      fx = v
-      break
-    }
-  }
+  const tickCount = bars.reduce((sum, b) => sum + (b.ticks || 0), 0)
 
   const legs =
     fx != null ? detectPositiveSwingRanges(bars, fx, { minAmpCnyG }) : []
@@ -312,7 +303,7 @@ export async function buildSwingFeatures(opts: {
     fromTs,
     toTs,
     asOfTs: toTs,
-    tickCount: rows.length,
+    tickCount,
     barCount: bars.length,
     legs,
     maxAmpCnyG,
