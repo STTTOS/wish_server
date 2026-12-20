@@ -6,7 +6,10 @@ import { port } from './config'
 import { createApp } from './app'
 import { logger } from './logger'
 import { attachDeskSocket } from './services/deskSocket'
-import { startPrintFileCleanupCron } from './services/cleanupJob'
+import {
+  startHandoffCleanupCron,
+  startPrintFileCleanupCron
+} from './services/cleanupJob'
 
 const staticDir = join(__dirname, '../static')
 
@@ -25,6 +28,7 @@ async function bootstrap() {
   const server = createServer(app.callback())
   attachDeskSocket(server)
   startPrintFileCleanupCron()
+  startHandoffCleanupCron()
 
   server.listen(Number(port), () => {
     logger.info('printer server startup', `http://localhost:${port}`)

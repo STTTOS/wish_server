@@ -5,7 +5,9 @@ export const PUBLIC_NO_AUTH_PATHS: ReadonlyArray<string | RegExp> = [
   /^\/api\/auth\/login$/,
   /^\/api\/public\/upload-token$/,
   /^\/api\/public\/cos-sts$/,
-  /^\/api\/public\/upload-complete$/
+  /^\/api\/public\/upload-complete$/,
+  /^\/api\/public\/handoff-files$/,
+  /^\/api\/public\/handoff-download$/
 ]
 
 /** 鉴权可选 */

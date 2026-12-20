@@ -42,6 +42,26 @@ const RULES: LimitRule[] = [
     max: PUBLIC_UPLOAD_RATE_MAX
   },
   {
+    pattern: /^\/api\/public\/handoff-files$/,
+    windowMs: 60_000,
+    max: PUBLIC_UPLOAD_RATE_MAX
+  },
+  {
+    pattern: /^\/api\/public\/handoff-download$/,
+    windowMs: 60_000,
+    max: PUBLIC_UPLOAD_RATE_MAX
+  },
+  {
+    pattern: /^\/api\/handoff\/cos-sts$/,
+    windowMs: 60_000,
+    max: PUBLIC_UPLOAD_RATE_MAX
+  },
+  {
+    pattern: /^\/api\/handoff\/complete$/,
+    windowMs: 60_000,
+    max: PUBLIC_UPLOAD_RATE_MAX
+  },
+  {
     pattern: /^\/api\/auth\/login$/,
     windowMs: 60_000,
     max: 20

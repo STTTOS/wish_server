@@ -51,3 +51,19 @@ model PrintFile {
   @@index([createdAt])
   @@index([cosPurgedAt, createdAt])
 }
+
+/// 店员下发给顾客的文件（小程序近时间窗内可拉取）
+model ShopHandoffFile {
+  id           String    @id @default(cuid())
+  shopCode     String    @db.VarChar(64)
+  originalName String    @db.VarChar(500)
+  cosKey       String    @db.VarChar(500)
+  cosUrl       String    @db.VarChar(1000)
+  mime         String?   @db.VarChar(128)
+  size         Int
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  @@index([shopCode, createdAt])
+  @@index([shopCode, deletedAt, createdAt])
+}

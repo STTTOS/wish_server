@@ -456,6 +456,42 @@ export function createCosUploadClient(options: CosUploadClientOptions) {
    * HeadObject：校验直传对象是否存在，返回 size / contentType。
    * @see https://cloud.tencent.com/document/product/436/7745
    */
+  const getPresignedObjectUrl = (
+    key: string,
+    expiresSec: number,
+    opts?: { domain?: string }
+  ) =>
+    new Promise<string>((resolve, reject) => {
+      const Key = key.replace(/^\/+/, '').trim()
+      if (!Key) {
+        reject(new Error('cosKey 不能为空'))
+        return
+      }
+      const seconds = Math.min(Math.max(Math.floor(expiresSec), 60), 7200)
+      cos.getObjectUrl(
+        {
+          Bucket: bucket,
+          Region: region,
+          Key,
+          Sign: true,
+          Expires: seconds,
+          ...(opts?.domain ? { Domain: opts.domain } : {})
+        },
+        (err, data) => {
+          if (err) {
+            reject(err instanceof Error ? err : new Error(String(err)))
+            return
+          }
+          const url = data?.Url
+          if (!url) {
+            reject(new Error('生成下载链接失败'))
+            return
+          }
+          resolve(url)
+        }
+      )
+    })
+
   const headObject = (key: string) =>
     new Promise<{ size: number; contentType: string }>((resolve, reject) => {
       const Key = key.replace(/^\/+/, '').trim()
@@ -501,6 +537,7 @@ export function createCosUploadClient(options: CosUploadClientOptions) {
     uploadFileToCos,
     uploadBufferToCos,
     headObject,
+    getPresignedObjectUrl,
     deleteObject,
     deleteMultipleObjects,
     toCosSafeUrl,
