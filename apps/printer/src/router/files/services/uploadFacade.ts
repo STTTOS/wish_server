@@ -26,6 +26,9 @@ export function guessMime(ext: string, fallback?: string | null) {
     '.xlsx':
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     '.cdr': 'application/x-coreldraw',
+    '.zip': 'application/zip',
+    '.rar': 'application/vnd.rar',
+    '.7z': 'application/x-7z-compressed',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
