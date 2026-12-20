@@ -1,11 +1,24 @@
 import { basename } from 'path'
 
+export type ChatTextPreviewLine = {
+  nickName: string
+  text: string
+  at: string
+}
+
+export type ChatTextJobMeta = {
+  sourceKind: 'chatText'
+  chatBubbleCount: number
+  chatPreview: ChatTextPreviewLine[]
+}
+
 /** Customer-facing print intent from public upload (mini program / H5). */
 export type PublicPrintOptions = {
   color: 'bw' | 'color'
   paperSize: 'A4' | 'A3'
   duplex: boolean
   copies: number
+  chatMeta?: ChatTextJobMeta
 }
 
 export class PrintOptionsParseError extends Error {
@@ -117,5 +130,44 @@ export function parsePublicPrintOptions(
     ? Math.min(99, Math.max(1, Math.floor(copiesNum)))
     : 1
 
-  return { color, paperSize, duplex, copies }
+  const chatMeta = parseChatTextMeta(obj.chatMeta)
+
+  return chatMeta ? { color, paperSize, duplex, copies, chatMeta } : { color, paperSize, duplex, copies }
+}
+
+function parseChatTextMeta(raw: unknown): ChatTextJobMeta | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const o = raw as Record<string, unknown>
+  if (o.sourceKind !== 'chatText') return undefined
+  const countRaw = o.chatBubbleCount
+  const countNum =
+    typeof countRaw === 'number'
+      ? countRaw
+      : typeof countRaw === 'string'
+        ? Number(countRaw)
+        : NaN
+  const chatBubbleCount = Number.isFinite(countNum)
+    ? Math.min(99, Math.max(1, Math.floor(countNum)))
+    : 1
+  const previewRaw = o.chatPreview
+  if (!Array.isArray(previewRaw)) {
+    return { sourceKind: 'chatText', chatBubbleCount, chatPreview: [] }
+  }
+  const chatPreview: ChatTextPreviewLine[] = []
+  for (const line of previewRaw.slice(0, 30)) {
+    if (!line || typeof line !== 'object' || Array.isArray(line)) continue
+    const row = line as Record<string, unknown>
+    const nickName =
+      typeof row.nickName === 'string' ? row.nickName.trim().slice(0, 64) : ''
+    const text =
+      typeof row.text === 'string' ? row.text.slice(0, 500) : ''
+    const at = typeof row.at === 'string' ? row.at.slice(0, 40) : ''
+    if (!text) continue
+    chatPreview.push({
+      nickName: nickName || '顾客',
+      text,
+      at
+    })
+  }
+  return { sourceKind: 'chatText', chatBubbleCount, chatPreview }
 }
