@@ -27,7 +27,15 @@ const HANDOFF_ALLOWED_EXT = new Set([
   '.docx',
   '.xls',
   '.xlsx',
-  '.cdr'
+  '.cdr',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.bmp',
+  '.tif',
+  '.tiff'
 ])
 
 const MAX_BYTES = UPLOAD_MAX_FILE_SIZE_MB * 1024 * 1024
